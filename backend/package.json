@@ -12,12 +12,15 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@prisma/client": "^7.6.0",
+    "dotenv": "^17.4.0",
     "express": "^5.2.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^25.5.2",
     "nodemon": "^3.1.14",
+    "prisma": "^7.6.0",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.2"
   }
