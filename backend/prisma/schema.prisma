@@ -1,13 +1,147 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum ActivityLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum FoodType {
+  WET
+  DRY
+  SNACK
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  name          String
+  password_hash String?
+  google_id     String?  @unique
+  created_at    DateTime @default(now())
+
+  cats         Cat[]
+  foods        Food[]        @relation("AddedBy")
+  scan_history ScanHistory[]
+}
+
+model Cat {
+  id             Int           @id @default(autoincrement())
+  user_id        Int
+  name           String
+  birth_date     DateTime
+  weight_kg      Decimal
+  sex            Sex
+  is_neutered    Boolean       @default(false)
+  activity_level ActivityLevel
+  allergies      String?
+  health_notes   String?
+  created_at     DateTime      @default(now())
+
+  user         User          @relation(fields: [user_id], references: [id])
+  scan_history ScanHistory[]
+}
+
+model Brand {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  created_at DateTime @default(now())
+
+  foods Food[]
+}
+
+model Food {
+  id               Int      @id @default(autoincrement())
+  name             String
+  brand_id         Int
+  type             FoodType
+  ingredients_raw  String
+  score            Decimal?
+  score_breakdown  Json?
+  kcal_per_100g    Decimal?
+  added_by_user_id Int?
+  created_at       DateTime @default(now())
+
+  brand        Brand            @relation(fields: [brand_id], references: [id])
+  added_by     User?            @relation("AddedBy", fields: [added_by_user_id], references: [id])
+  variants     FoodVariant[]
+  ingredients  FoodIngredient[]
+  tags         FoodTag[]
+  scan_history ScanHistory[]
+}
+
+model FoodVariant {
+  id         Int      @id @default(autoincrement())
+  food_id    Int
+  size_g     Int
+  price      Decimal
+  created_at DateTime @default(now())
+
+  food         Food          @relation(fields: [food_id], references: [id])
+  scan_history ScanHistory[]
+}
+
+model Ingredient {
+  id       Int     @id @default(autoincrement())
+  name     String  @unique
+  category String?
+  note     String?
+
+  foods FoodIngredient[]
+}
+
+model FoodIngredient {
+  food_id         Int
+  ingredient_id   Int
+  position        Int
+  percentage      Decimal?
+  evaluation      String?
+  evaluation_note String?
+
+  food       Food       @relation(fields: [food_id], references: [id])
+  ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
+
+  @@id([food_id, ingredient_id])
+}
+
+model Tag {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  foods FoodTag[]
+}
+
+model FoodTag {
+  food_id Int
+  tag_id  Int
+
+  food Food @relation(fields: [food_id], references: [id])
+  tag  Tag  @relation(fields: [tag_id], references: [id])
+
+  @@id([food_id, tag_id])
+}
+
+model ScanHistory {
+  id              Int      @id @default(autoincrement())
+  user_id         Int
+  cat_id          Int?
+  food_id         Int
+  food_variant_id Int?
+  scanned_at      DateTime @default(now())
+
+  user         User         @relation(fields: [user_id], references: [id])
+  cat          Cat?         @relation(fields: [cat_id], references: [id])
+  food         Food         @relation(fields: [food_id], references: [id])
+  food_variant FoodVariant? @relation(fields: [food_variant_id], references: [id])
 }
