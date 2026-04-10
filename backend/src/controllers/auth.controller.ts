@@ -11,7 +11,7 @@ export const register = async (
   next: NextFunction,
 ) => {
   try {
-    const { email, name, password } = req.body;
+    const { email, username, password } = req.body;
 
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -21,7 +21,7 @@ export const register = async (
 
     const password_hash = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
-      data: { email, name, password_hash },
+      data: { email, username, password_hash },
     });
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
@@ -65,7 +65,7 @@ export const me = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = await prisma.user.findUnique({
       where: { id: (req as any).userId },
-      select: { id: true, email: true, name: true, created_at: true },
+      select: { id: true, email: true, username: true, created_at: true },
     });
     res.json(user);
   } catch (err) {

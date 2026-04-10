@@ -27,7 +27,7 @@ enum FoodType {
 model User {
   id            Int      @id @default(autoincrement())
   email         String   @unique
-  nickname      String
+  username      String
   password_hash String?
   google_id     String?  @unique
   created_at    DateTime @default(now())

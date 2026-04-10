@@ -12,7 +12,7 @@ app.get('/', (req, res) => {
   res.json({ message: 'PurrLabel API is running!' });
 });
 
-app.use('/auth', authRoutes);
+app.use('/api/auth', authRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
