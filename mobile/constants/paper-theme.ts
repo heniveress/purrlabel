@@ -1,0 +1,61 @@
+import { MD3LightTheme, configureFonts } from 'react-native-paper';
+
+import { Colors } from './theme';
+
+const fontConfig = {
+  displayLarge: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
+  displayMedium: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
+  displaySmall: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
+  headlineLarge: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
+  headlineMedium: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
+  headlineSmall: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
+  titleLarge: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
+  titleMedium: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
+  titleSmall: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
+  bodyLarge: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
+  bodyMedium: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
+  bodySmall: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
+  labelLarge: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
+  labelMedium: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
+  labelSmall: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
+};
+
+export const paperTheme = {
+  ...MD3LightTheme,
+  roundness: 16,
+  fonts: configureFonts({ config: fontConfig }),
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: Colors.primary,
+    primaryContainer: Colors.primaryContainer,
+    onPrimary: Colors.onPrimary,
+    onPrimaryContainer: Colors.onPrimaryContainer,
+    secondary: Colors.secondary,
+    secondaryContainer: Colors.secondaryContainer,
+    onSecondary: Colors.onSecondary,
+    onSecondaryContainer: Colors.onSecondaryContainer,
+    tertiary: Colors.tertiary,
+    tertiaryContainer: Colors.tertiaryContainer,
+    onTertiary: Colors.onTertiary,
+    onTertiaryContainer: Colors.onTertiaryContainer,
+    surface: Colors.surface,
+    surfaceVariant: Colors.surfaceContainerHigh,
+    onSurface: Colors.onSurface,
+    onSurfaceVariant: Colors.onSurfaceVariant,
+    outline: Colors.outline,
+    outlineVariant: Colors.outlineVariant,
+    error: Colors.error,
+    errorContainer: Colors.errorContainer,
+    onError: Colors.onError,
+    onErrorContainer: Colors.onErrorContainer,
+    background: Colors.surfaceContainerLow,
+    elevation: {
+      level0: 'transparent',
+      level1: Colors.surfaceContainerLowest,
+      level2: Colors.surfaceContainerLow,
+      level3: Colors.surfaceContainer,
+      level4: Colors.surfaceContainerHigh,
+      level5: Colors.surfaceContainerHighest,
+    },
+  },
+};

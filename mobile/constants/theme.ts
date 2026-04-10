@@ -1,53 +1,64 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
 export const Colors = {
+  // Primary — #ABC270 Green
+  primary: '#ABC270',
+  primaryContainer: '#D8EDB0',
+  onPrimary: '#1A2600',
+  onPrimaryContainer: '#0E1A00',
+  primaryFixed: '#E8F5CC',
+  primaryFixedDim: '#ABC270',
+
+  // Secondary — #F6CA77 Golden Yellow
+  secondary: '#F6CA77',
+  secondaryContainer: '#FDEAB3',
+  onSecondary: '#3D2700',
+  onSecondaryContainer: '#271900',
+  secondaryFixed: '#FEF2D5',
+  secondaryFixedDim: '#F6CA77',
+
+  // Tertiary — #F1AB73 Peach
+  tertiary: '#F1AB73',
+  tertiaryContainer: '#FDDBBF',
+  onTertiary: '#3D1800',
+  onTertiaryContainer: '#301400',
+  tertiaryFixed: '#FEEEDD',
+
+  // Surface — #FEFDEE Cream White
+  surface: '#FEFDEE',
+  surfaceContainerLowest: '#FFFFFF',
+  surfaceContainerLow: '#F8F7E3',
+  surfaceContainer: '#F1F0D8',
+  surfaceContainerHigh: '#EAE9D0',
+  surfaceContainerHighest: '#E3E2C8',
+  surfaceBright: '#FEFDEE',
+
+  // On-Surface — #453C34 Coffee Brown (never pure black)
+  onSurface: '#453C34',
+  onSurfaceVariant: '#7a6e64',
+
+  // Outline — ghost borders only
+  outline: '#9a8e83',
+  outlineVariant: '#cdc5bc',
+
+  // Error
+  error: '#ba1a1a',
+  errorContainer: '#ffdad6',
+  onError: '#ffffff',
+  onErrorContainer: '#410002',
+
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
+    text: '#453C34',
+    background: '#FEFDEE',
+    tint: '#ABC270',
+    icon: '#7a6e64',
+    tabIconDefault: '#7a6e64',
+    tabIconSelected: '#ABC270',
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    text: '#E3E2C8',
+    background: '#2a2520',
+    tint: '#ABC270',
+    icon: '#b8b0a6',
+    tabIconDefault: '#b8b0a6',
+    tabIconSelected: '#ABC270',
   },
 };
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
