@@ -1,0 +1,27 @@
+export interface AuthResponse {
+  token: string;
+}
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  username: string;
+  created_at: string;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  username: string;
+}
+
+export interface AuthState {
+  token: string | null;
+  user: User | null;
+  isLoading: boolean;
+  error: string | null;
+  login: (email: string, password: string) => Promise<void>;
+  register: (username: string, email: string, password: string) => Promise<void>;
+  logout: () => void;
+  clearError: () => void;
+}
