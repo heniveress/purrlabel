@@ -28,7 +28,7 @@ export const paperTheme = {
     ...MD3LightTheme.colors,
     primary: Colors.primary,
     primaryContainer: Colors.primaryContainer,
-    onPrimary: Colors.onPrimary,
+    onPrimary: Colors.onSurface,
     onPrimaryContainer: Colors.onPrimaryContainer,
     secondary: Colors.secondary,
     secondaryContainer: Colors.secondaryContainer,
