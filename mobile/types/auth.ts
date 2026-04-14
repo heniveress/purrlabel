@@ -20,8 +20,9 @@ export interface AuthState {
   user: User | null;
   isLoading: boolean;
   error: string | null;
+  init: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   clearError: () => void;
 }

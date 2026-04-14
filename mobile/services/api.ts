@@ -1,9 +1,4 @@
-import { Platform } from 'react-native';
-
-const BASE_URL = Platform.select({
-  android: 'http://192.168.1.228:3000/api',
-  default: 'http://192.168.1.228:3000/api',
-});
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export async function apiRequest<T>(
   path: string,
