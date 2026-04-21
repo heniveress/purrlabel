@@ -18,7 +18,7 @@ export const authMiddleware = (
   const token = authHeader.split(' ')[1];
   try {
     const payload = jwt.verify(token, JWT_SECRET) as { userId: number };
-    (req as any).userId = payload.userId;
+    req.userId = payload.userId;
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
