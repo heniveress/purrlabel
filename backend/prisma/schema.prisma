@@ -41,6 +41,7 @@ model Cat {
   id             Int           @id @default(autoincrement())
   user_id        Int
   name           String
+  image_url      String?
   birth_date     DateTime
   weight_kg      Decimal
   sex            Sex
