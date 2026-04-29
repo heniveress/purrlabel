@@ -3,6 +3,7 @@ dotenv.config({ override: true });
 import express, { NextFunction, Request, Response } from 'express';
 import authRoutes from './routes/auth.routes';
 import catRoutes from './routes/cat.routes';
+import userRoutes from './routes/user.routes';
 
 const app = express();
 const PORT = 3000;
@@ -15,6 +16,7 @@ app.get('/', (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/cats', catRoutes);
+app.use('/api/users', userRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
