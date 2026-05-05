@@ -31,7 +31,6 @@ export default function AuthScreen() {
         backgroundColor: Colors.primaryFixed,
       }}
     >
-      {/* Brand header */}
       <View
         style={{
           flexDirection: 'row',
@@ -47,7 +46,6 @@ export default function AuthScreen() {
         </Text>
       </View>
 
-      {/* Card */}
       <View
         style={{
           marginHorizontal: 16,
@@ -75,7 +73,6 @@ export default function AuthScreen() {
             />
           )}
 
-          {/* Divider */}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 24 }}>
             <View style={{ flex: 1, height: 1, backgroundColor: Colors.outlineVariant }} />
             <Text
@@ -87,7 +84,6 @@ export default function AuthScreen() {
             <View style={{ flex: 1, height: 1, backgroundColor: Colors.outlineVariant }} />
           </View>
 
-          {/* Social */}
           <View style={{ marginBottom: 24 }}>
             <Button
               mode="outlined"
@@ -99,7 +95,6 @@ export default function AuthScreen() {
             </Button>
           </View>
 
-          {/* Terms */}
           <Text
             variant="bodySmall"
             style={{ color: Colors.onSurfaceVariant, textAlign: 'center', marginBottom: 24 }}
