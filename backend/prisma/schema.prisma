@@ -7,7 +7,7 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Sex {
+enum Gender {
   MALE
   FEMALE
 }
@@ -44,8 +44,10 @@ model Cat {
   image_url      String?
   birth_date     DateTime
   weight_kg      Decimal
-  sex            Sex
+  gender         Gender
+  breed          String?
   is_neutered    Boolean       @default(false)
+  body_condition_score Int?
   activity_level ActivityLevel
   allergies      String?
   health_notes   String?
@@ -71,7 +73,7 @@ model Food {
   ingredients_raw  String
   score            Decimal?
   score_breakdown  Json?
-  kcal_per_100g    Decimal?
+  kcal_per_100g    Decimal
   added_by_user_id Int?
   created_at       DateTime @default(now())
 
