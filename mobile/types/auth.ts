@@ -22,7 +22,9 @@ export interface AuthState {
   error: string | null;
   init: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  setUser: (user: UserResponse) => void;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateUsername: (username: string) => Promise<void>;
   clearError: () => void;
 }
