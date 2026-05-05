@@ -1,28 +1,29 @@
 import { MD3LightTheme, configureFonts } from 'react-native-paper';
 
 import { Colors } from './theme';
+import { Fonts } from './fonts';
 
 const fontConfig = {
-  displayLarge: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
-  displayMedium: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
-  displaySmall: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
-  headlineLarge: { fontFamily: 'PlusJakartaSans_700Bold', fontWeight: '700' as const },
-  headlineMedium: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
-  headlineSmall: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
-  titleLarge: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
-  titleMedium: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
-  titleSmall: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
-  bodyLarge: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
-  bodyMedium: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
-  bodySmall: { fontFamily: 'PlusJakartaSans_400Regular', fontWeight: '400' as const },
-  labelLarge: { fontFamily: 'PlusJakartaSans_600SemiBold', fontWeight: '600' as const },
-  labelMedium: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
-  labelSmall: { fontFamily: 'PlusJakartaSans_500Medium', fontWeight: '500' as const },
+  displayLarge: Fonts.bold,
+  displayMedium: Fonts.bold,
+  displaySmall: Fonts.bold,
+  headlineLarge: Fonts.bold,
+  headlineMedium: Fonts.semiBold,
+  headlineSmall: Fonts.semiBold,
+  titleLarge: Fonts.semiBold,
+  titleMedium: Fonts.semiBold,
+  titleSmall: Fonts.medium,
+  bodyLarge: Fonts.regular,
+  bodyMedium: Fonts.regular,
+  bodySmall: Fonts.regular,
+  labelLarge: Fonts.semiBold,
+  labelMedium: Fonts.medium,
+  labelSmall: Fonts.medium,
 };
 
 export const paperTheme = {
   ...MD3LightTheme,
-  roundness: 16,
+  // roundness: 0,
   fonts: configureFonts({ config: fontConfig }),
   colors: {
     ...MD3LightTheme.colors,
