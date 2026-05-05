@@ -55,6 +55,9 @@ export const createCat = async (
       data: {
         user_id: req.userId,
         ...body,
+        body_condition_score: body.body_condition_score
+          ? Number(body.body_condition_score)
+          : null,
         birth_date: new Date(body.birth_date),
         is_neutered: body.is_neutered == 'true' || body.is_neutered === true,
         image_url,
@@ -92,6 +95,9 @@ export const updateCat = async (
       where: { id: Number(req.params.id) },
       data: {
         ...body,
+        body_condition_score: body.body_condition_score
+          ? Number(body.body_condition_score)
+          : null,
         birth_date: body.birth_date ? new Date(body.birth_date) : undefined,
         is_neutered:
           body.is_neutered !== undefined
@@ -152,31 +158,75 @@ export const getCatKcal = async (
       return;
     }
 
-    const weightKg = Number(cat?.weight_kg);
+    const weightKg = Number(cat.weight_kg);
+
+    if (!weightKg || weightKg <= 0) {
+      res.status(400).json({ error: 'Invalid cat weight' });
+      return;
+    }
+
     const RER = 70 * Math.pow(weightKg, 0.75);
 
-    const ageInYears =
+    const ageInMonths =
       (Date.now() - new Date(cat.birth_date).getTime()) /
-      (1000 * 60 * 60 * 24 * 365);
+      (1000 * 60 * 60 * 24 * 30.44);
 
-    let multiplier: number;
+    const ageInYears = ageInMonths / 12;
 
-    if (ageInYears < 0.33) {
-      // 0-4 month
+    let multiplier = 1.2;
+
+    // Kittens
+    if (ageInMonths < 4) {
+      // 0-4 months
+      multiplier = 3.0;
+    } else if (ageInMonths < 6) {
       multiplier = 2.5;
-    } else if (ageInYears < 1) {
-      // 4-12 month, kitten, even if sterilized
+    } else if (ageInMonths < 12) {
+      // 4-12 months
       multiplier = 2.0;
-    } else if (cat.is_neutered) {
-      // adult, neutered
-      if (cat.activity_level === 'HIGH') multiplier = 1.4;
-      else if (cat.activity_level === 'MEDIUM') multiplier = 1.3;
-      else multiplier = 1.2;
-    } else {
-      // adult, not neutered
-      if (cat.activity_level === 'HIGH') multiplier = 1.6;
-      else if (cat.activity_level === 'MEDIUM') multiplier = 1.5;
-      else multiplier = 1.4;
+    }
+    // Adults
+    else {
+      if (cat.is_neutered) {
+        switch (cat.activity_level) {
+          case 'HIGH':
+            multiplier = 1.4;
+            break;
+
+          case 'MEDIUM':
+            multiplier = 1.2;
+            break;
+
+          case 'LOW':
+          default:
+            multiplier = 1.0;
+            break;
+        }
+      } else {
+        switch (cat.activity_level) {
+          case 'HIGH':
+            multiplier = 1.6;
+            break;
+
+          case 'MEDIUM':
+            multiplier = 1.4;
+            break;
+
+          case 'LOW':
+          default:
+            multiplier = 1.2;
+            break;
+        }
+      }
+
+      // TODO: handle is_pregnant (1.6–2.0×) and is_nursing (2.0–6.0×)
+
+      // Optional senior adjustment
+      if (ageInYears >= 7 && ageInYears < 10) {
+        multiplier = Math.max(multiplier - 0.1, 1.0);
+      } else if (ageInYears >= 10) {
+        multiplier = Math.max(multiplier - 0.2, 1.0);
+      }
     }
 
     const dailyKcal = Math.round(RER * multiplier);
@@ -185,9 +235,13 @@ export const getCatKcal = async (
       cat_id: cat.id,
       name: cat.name,
       weight_kg: weightKg,
-      daily_kcal: dailyKcal,
+      age_months: Math.floor(ageInMonths),
+      age_years: Number(ageInYears.toFixed(1)),
+      is_neutered: cat.is_neutered,
+      activity_level: cat.activity_level,
       RER: Math.round(RER),
       multiplier,
+      daily_kcal: dailyKcal,
     });
   } catch (err) {
     next(err);
