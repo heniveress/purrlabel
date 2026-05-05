@@ -1,18 +1,17 @@
 import { AuthResponse, UserResponse } from '@/types/auth';
-
-import { apiRequest } from './api';
+ 
+import api from './api';
+ 
 export const authService = {
   register: (username: string, email: string, password: string) =>
-    apiRequest<AuthResponse>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ username, email, password }),
-    }),
-
+    api.post<AuthResponse>('/auth/register', { username, email, password })
+      .then((r) => r.data),
+ 
   login: (email: string, password: string) =>
-    apiRequest<AuthResponse>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    }),
-
-  me: (token: string) => apiRequest<UserResponse>('/auth/me', { token }),
+    api.post<AuthResponse>('/auth/login', { email, password })
+      .then((r) => r.data),
+ 
+  me: () =>
+    api.get<UserResponse>('/auth/me')
+      .then((r) => r.data),
 };

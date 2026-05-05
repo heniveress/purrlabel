@@ -1,25 +1,30 @@
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+import axios from 'axios';
 
-export async function apiRequest<T>(
-  path: string,
-  options?: RequestInit & { token?: string }
-): Promise<T> {
-  const headers: Record<string, string> = {
+const api = axios.create({
+  baseURL: process.env.EXPO_PUBLIC_API_URL,
+  headers: {
     'Content-Type': 'application/json',
-  };
+  },
+});
 
-  if (options?.token) {
-    headers['Authorization'] = `Bearer ${options.token}`;
+api.interceptors.request.use((config) => {
+  const { useAuthStore } = require('@/store/auth.store');
+  const token = useAuthStore.getState().token;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
+  return config;
+});
 
-  const { token: _token, ...fetchOptions } = options ?? {};
-
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...fetchOptions,
-    headers: { ...headers, ...(fetchOptions.headers as Record<string, string>) },
-  });
-
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? 'Request failed');
-  return data as T;
-}
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    if (error.response?.status === 401) {
+      const { useAuthStore } = require('@/store/auth.store');
+      await useAuthStore.getState().logout();
+    }
+    return Promise.reject(error);
+  },
+);
+ 
+export default api;
