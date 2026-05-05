@@ -1,0 +1,96 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { View, FlatList, Modal as RNModal } from 'react-native';
+import { Text, IconButton, Button, ActivityIndicator } from 'react-native-paper';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+
+import { useCatStore } from '@/store/cat.store';
+import { Cat } from '@/types/cat';
+import { Colors } from '@/constants/theme';
+import { ScreenHeader } from '@/components/ui/screen-header';
+import CatDetailModal from '@/components/cats/cat-detail-modal';
+import CatCard from '@/components/cats/cat-card';
+
+export default function MyCatsScreen() {
+  const { cats, activeCatId, fetchCats, setActiveCat, isLoading } = useCatStore();
+  const [selectedCat, setSelectedCat] = useState<{ cat: Cat; index: number } | null>(null);
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  useEffect(() => {
+    fetchCats();
+  }, []);
+
+  const renderCard = useCallback(
+    ({ item, index }: { item: Cat; index: number }) => (
+      <CatCard
+        cat={item}
+        index={index}
+        isActive={item.id === activeCatId}
+        onPress={() => setSelectedCat({ cat: item, index })}
+        onSetActive={() => setActiveCat(item.id)}
+      />
+    ),
+    [activeCatId]
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: Colors.surfaceContainerLow }}>
+      <RNModal
+        visible={!!selectedCat}
+        animationType="slide"
+        onRequestClose={() => setSelectedCat(null)}
+      >
+        {selectedCat && (
+          <CatDetailModal
+            cat={selectedCat.cat}
+            catIndex={selectedCat.index}
+            onClose={() => setSelectedCat(null)}
+          />
+        )}
+      </RNModal>
+
+      <ScreenHeader
+        title="My Cats"
+        right={
+          <IconButton
+            icon="plus-circle-outline"
+            iconColor={Colors.surface}
+            size={24}
+            onPress={() => router.push('/add-cat')}
+            style={{ margin: 0 }}
+          />
+        }
+      />
+
+      {isLoading && cats.length === 0 ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={Colors.primary} />
+        </View>
+      ) : cats.length === 0 ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+          <Text variant="bodyLarge" style={{ color: Colors.onSurfaceVariant }}>
+            No cats yet.
+          </Text>
+          <Button mode="contained" onPress={() => router.push('/add-cat')}>
+            Add your first cat
+          </Button>
+        </View>
+      ) : (
+        <FlatList
+          data={cats}
+          renderItem={renderCard}
+          keyExtractor={(item) => String(item.id)}
+          numColumns={2}
+          columnWrapperStyle={{ gap: 10, marginBottom: 10 }}
+          contentContainerStyle={{
+            paddingHorizontal: 14,
+            paddingTop: 14,
+            paddingBottom: insets.bottom + 90,
+          }}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
+    </View>
+  );
+}
