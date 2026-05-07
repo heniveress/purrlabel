@@ -1,20 +1,13 @@
 import React from 'react';
 import { View } from 'react-native';
-
 import { Text, Button, Card } from 'react-native-paper';
 import { Image } from 'expo-image';
+
 import { Cat } from '@/types/cat';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
+import { getPalette } from '@/constants/palette';
 import { formatAge } from '@/utils/cat.utils';
-
-const PALETTE = [
-  { bg: Colors.primaryContainer, accent: Colors.primary, initial: Colors.onPrimaryContainer },
-  { bg: Colors.secondaryContainer, accent: Colors.secondary, initial: Colors.onSecondaryContainer },
-  { bg: Colors.tertiaryContainer, accent: Colors.tertiary, initial: Colors.onTertiaryContainer },
-] as const;
-
-const getPalette = (index: number) => PALETTE[index % PALETTE.length];
 
 export default function CatCard({
   cat,
@@ -60,7 +53,7 @@ export default function CatCard({
             contentFit="fill"
           />
         ) : (
-          <Text style={{ fontSize: 40, ...Fonts.black, color: palette.initial }}>
+          <Text style={{ fontSize: 40, ...Fonts.black, color: palette.text }}>
             {cat.name.charAt(0).toUpperCase()}
           </Text>
         )}
@@ -91,14 +84,12 @@ export default function CatCard({
       </View>
 
       <Card.Content style={{ paddingTop: 10, paddingBottom: 4 }}>
-        <Text variant="titleMedium" numberOfLines={1}>
+        <Text numberOfLines={1} style={{ fontSize: 16, color: Colors.onSurface, ...Fonts.black }}>
           {cat.name}
         </Text>
-        {cat.breed ? (
-          <Text variant="bodySmall" numberOfLines={1} style={{ color: Colors.onSurfaceVariant }}>
-            {cat.breed}
-          </Text>
-        ) : null}
+        <Text variant="bodySmall" numberOfLines={1} style={{ color: Colors.onSurfaceVariant }}>
+          {cat.breed ?? ' '}
+        </Text>
         <Text variant="bodySmall" style={{ color: Colors.onSurfaceVariant, marginTop: 2 }}>
           {cat.gender === 'FEMALE' ? '♀' : '♂'} · {formatAge(cat.birth_date)} · {cat.weight_kg} kg
         </Text>

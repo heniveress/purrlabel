@@ -13,6 +13,7 @@ export interface User {
   id: string;
   email: string;
   username: string;
+  created_at: string;
 }
 
 export interface AuthState {
@@ -26,5 +27,6 @@ export interface AuthState {
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUsername: (username: string) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   clearError: () => void;
 }
