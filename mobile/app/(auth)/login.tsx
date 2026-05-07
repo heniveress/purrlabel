@@ -7,9 +7,9 @@ import { Button, Text } from 'react-native-paper';
 
 import { Colors } from '@/constants/theme';
 import { useAuthStore } from '@/store/auth.store';
-import { AuthTabSwitcher } from '@/components/auth/AuthTabSwitcher';
-import { LoginForm } from '@/components/auth/LoginForm';
-import { RegisterForm } from '@/components/auth/RegisterForm';
+import { AuthTabSwitcher } from '@/components/auth/auth-tab-switcher';
+import { LoginForm } from '@/components/auth/login-form';
+import { RegisterForm } from '@/components/auth/register-form';
 
 type Tab = 'login' | 'register';
 
@@ -94,13 +94,6 @@ export default function AuthScreen() {
               Google
             </Button>
           </View>
-
-          <Text
-            variant="bodySmall"
-            style={{ color: Colors.onSurfaceVariant, textAlign: 'center', marginBottom: 24 }}
-          >
-            By continuing, you agree to our Terms of Service and Privacy Policy.
-          </Text>
         </ScrollView>
       </View>
     </SafeAreaView>
