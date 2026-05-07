@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const router = useRouter();
 
   return (
     <Tabs
@@ -41,7 +42,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="scan"
         options={{
-          tabBarButton: (props) => <ScanTabButton {...props} />,
+          tabBarButton: () => <ScanTabButton onPress={() => router.push('/scan/camera' as any)} />,
         }}
       />
       <Tabs.Screen

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -21,11 +21,40 @@ export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
   return (
     <>
       <StatusBar style="light" />
-      <View style={[styles.container, { paddingTop: insets.top + 10, backgroundColor: bg }]}>
-        <View style={styles.row}>
-          <View style={styles.titleBlock}>
-            <Text style={styles.title}>{title}</Text>
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <View
+        style={{
+          paddingTop: insets.top + 10,
+          paddingHorizontal: 18,
+          paddingBottom: 16,
+          backgroundColor: bg,
+        }}
+      >
+        <View
+          style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text
+              style={{
+                color: Colors.surface,
+                fontFamily: 'Nunito_900Black',
+                fontSize: 22,
+                lineHeight: 28,
+              }}
+            >
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text
+                style={{
+                  color: `${Colors.surface}8C`,
+                  fontFamily: 'Nunito_600SemiBold',
+                  fontSize: 12,
+                  marginTop: 2,
+                }}
+              >
+                {subtitle}
+              </Text>
+            ) : null}
           </View>
           {right ?? null}
         </View>
@@ -33,31 +62,3 @@ export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: 18,
-    paddingBottom: 16,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-  },
-  titleBlock: {
-    flex: 1,
-  },
-  title: {
-    color: Colors.surface,
-    fontFamily: 'Nunito_900Black',
-    fontSize: 22,
-    lineHeight: 28,
-  },
-  subtitle: {
-    // Colors.surface + ~55% opacity (0x8C)
-    color: `${Colors.surface}8C`,
-    fontFamily: 'Nunito_600SemiBold',
-    fontSize: 12,
-    marginTop: 2,
-  },
-});
