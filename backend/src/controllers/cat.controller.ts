@@ -181,9 +181,10 @@ export const getCatKcal = async (
       multiplier = 3.0;
     } else if (ageInMonths < 6) {
       multiplier = 2.5;
+    } else if (ageInMonths < 10) {
+      multiplier = cat.is_neutered ? 1.6 : 2.0;
     } else if (ageInMonths < 12) {
-      // 4-12 months
-      multiplier = 2.0;
+      multiplier = cat.is_neutered ? 1.2 : 1.6;
     }
     // Adults
     else {
