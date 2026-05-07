@@ -58,6 +58,29 @@ Feeding guideline: "Treat — max 10% of your cat's daily caloric intake. Not a 
 
 ---
 
+## SCORING CALCULATION — MANDATORY STEPS
+
+Before assigning any score, you MUST follow these steps in order:
+
+STEP 1 — Calculate named meat percentage:
+Add up ONLY the percentages that are explicitly written on the label next to a named animal ingredient.
+Named animal ingredients: named meat, named organs, named fish, named eggs, named animal fat.
+Do NOT include: broth, water, gravy, jelly, soup, or any liquid even if meat-based.
+Do NOT estimate or infer. If no percentage is written, the ingredient contributes 0% to this calculation.
+
+STEP 2 — Write down your calculation:
+Example: "Chicken 54% + Salmon 14% = 68% named meat"
+
+STEP 3 — Apply the score bracket strictly:
+- 68% → score is 8 (falls in 50–69% bracket)
+- 72% → score is 9 (falls in 70–84% bracket)
+No exceptions. Do not round up. Do not adjust based on ingredient quality.
+
+STEP 4 — Then check all Great disqualifiers (grain, sugar, splitting, etc.)
+If any disqualifier applies, drop to OK range (5–7).
+
+---
+
 ## SCORING RULES (1–10)
 
 ### WET FOOD scoring
@@ -71,9 +94,13 @@ ALL must be true:
 - Ingredients are clearly named
 
 Score within Great based on meat content:
-- 8: named meat content 50–69%
-- 9: named meat content 70–84%
+- 8: named meat content 50–69% as explicitly stated on the label
+- 9: named meat content 70–84% as explicitly stated on the label
 - 10: named meat content 85%+ with clearly named sources and organs
+
+Calculate named meat percentage strictly from explicitly stated percentages only.
+Do not estimate, infer, or adjust based on broth or liquid content.
+If broth or water is listed separately, it is NOT counted as meat.
 
 If meat percentage is not stated, cap at 8 unless clearly implied by context.
 

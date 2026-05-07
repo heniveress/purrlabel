@@ -63,7 +63,7 @@ export const scanIngredients = async (
     // Call Claude API
     const response = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
-      max_tokens: 1024,
+      max_tokens: 4096,
       system: SCANNER_SYSTEM_PROMPT,
       messages: [
         {
