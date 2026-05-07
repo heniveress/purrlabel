@@ -21,16 +21,21 @@ export default function MyCatsScreen() {
     fetchCats();
   }, []);
 
+  const gridData = cats.length > 1 && cats.length % 2 !== 0 ? [...cats, null] : cats;
+
   const renderCard = useCallback(
-    ({ item, index }: { item: Cat; index: number }) => (
-      <CatCard
-        cat={item}
-        index={index}
-        isActive={item.id === activeCatId}
-        onPress={() => setSelectedCat({ cat: item, index })}
-        onSetActive={() => setActiveCat(item.id)}
-      />
-    ),
+    ({ item, index }: { item: Cat | null; index: number }) => {
+      if (!item) return <View style={{ flex: 1 }} />;
+      return (
+        <CatCard
+          cat={item}
+          index={index}
+          isActive={item.id === activeCatId}
+          onPress={() => setSelectedCat({ cat: item, index })}
+          onSetActive={() => setActiveCat(item.id)}
+        />
+      );
+    },
     [activeCatId]
   );
 
@@ -78,15 +83,17 @@ export default function MyCatsScreen() {
         </View>
       ) : (
         <FlatList
-          data={cats}
+          key={cats.length === 1 ? 'single' : 'multi'}
+          data={cats.length === 1 ? cats : gridData}
           renderItem={renderCard}
-          keyExtractor={(item) => String(item.id)}
-          numColumns={2}
-          columnWrapperStyle={{ gap: 10, marginBottom: 10 }}
+          keyExtractor={(item, index) => (item ? String(item.id) : `placeholder-${index})`)}
+          numColumns={cats.length === 1 ? 1 : 2}
+          columnWrapperStyle={cats.length === 1 ? undefined : { gap: 10, marginBottom: 10 }}
           contentContainerStyle={{
             paddingHorizontal: 14,
             paddingTop: 14,
             paddingBottom: insets.bottom + 90,
+            gap: cats.length === 1 ? 0 : undefined,
           }}
           showsVerticalScrollIndicator={false}
         />

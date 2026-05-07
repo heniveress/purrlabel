@@ -55,9 +55,7 @@ export const useCatStore = create<CatState>((set, get) => ({
       const saved = await SecureStore.getItemAsync(ACTIVE_CAT_KEY);
       const savedNum = saved ? parseInt(saved, 10) : null;
       const activeCatId =
-        savedNum && data.find(c => c.id === savedNum)
-          ? savedNum
-          : (data[0]?.id ?? null);
+        savedNum && data.find((c) => c.id === savedNum) ? savedNum : (data[0]?.id ?? null);
       set({ cats: data, activeCatId });
     } catch (err: any) {
       set({ error: err.response?.data?.error ?? err.message ?? 'Failed to load cats.' });
@@ -81,7 +79,7 @@ export const useCatStore = create<CatState>((set, get) => ({
       if (get().activeCatId === null) {
         await SecureStore.setItemAsync(ACTIVE_CAT_KEY, String(data.id));
       }
-      set(state => ({
+      set((state) => ({
         cats: [...state.cats, data],
         activeCatId: state.activeCatId ?? data.id,
       }));
@@ -101,7 +99,7 @@ export const useCatStore = create<CatState>((set, get) => ({
       const { data } = await api.patch<Cat>(`/cats/${id}`, form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
-      set(state => ({ cats: state.cats.map(c => (c.id === id ? data : c)) }));
+      set((state) => ({ cats: state.cats.map((c) => (c.id === id ? data : c)) }));
       return data;
     } catch (err: any) {
       set({ error: err.response?.data?.error ?? err.message ?? 'Failed to update cat.' });
@@ -115,11 +113,11 @@ export const useCatStore = create<CatState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       await api.delete(`/cats/${id}`);
-      set(state => ({
-        cats: state.cats.filter(c => c.id !== id),
+      set((state) => ({
+        cats: state.cats.filter((c) => c.id !== id),
         activeCatId:
           state.activeCatId === id
-            ? (state.cats.find(c => c.id !== id)?.id ?? null)
+            ? (state.cats.find((c) => c.id !== id)?.id ?? null)
             : state.activeCatId,
       }));
     } catch (err: any) {

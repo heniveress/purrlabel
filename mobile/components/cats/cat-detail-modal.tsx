@@ -1,28 +1,19 @@
 import React, { useState } from 'react';
 import { View, ScrollView } from 'react-native';
-
 import { Text, IconButton, Button, Divider, Card, Portal } from 'react-native-paper';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-
 import { useRouter } from 'expo-router';
 
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useCatStore } from '@/store/cat.store';
 import { Cat } from '@/types/cat';
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
 import { BCS_COLORS, BCS_LABELS } from '@/constants/bcs';
+import { getPalette } from '@/constants/palette';
 import { formatAge, formatDate } from '@/utils/cat.utils';
-
-const PALETTE = [
-  { bg: Colors.primaryContainer, accent: Colors.primary, initial: Colors.onPrimaryContainer },
-  { bg: Colors.secondaryContainer, accent: Colors.secondary, initial: Colors.onSecondaryContainer },
-  { bg: Colors.tertiaryContainer, accent: Colors.tertiary, initial: Colors.onTertiaryContainer },
-] as const;
-
-const getPalette = (index: number) => PALETTE[index % PALETTE.length];
 
 export default function CatDetailModal({
   cat,
@@ -82,7 +73,7 @@ export default function CatDetailModal({
               contentFit="cover"
             />
           ) : (
-            <Text style={{ fontSize: 96, ...Fonts.black, color: palette.initial }}>
+            <Text style={{ fontSize: 96, ...Fonts.black, color: palette.text }}>
               {cat.name.charAt(0).toUpperCase()}
             </Text>
           )}
