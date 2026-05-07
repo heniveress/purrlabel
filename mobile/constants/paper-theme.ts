@@ -19,7 +19,7 @@ const fontConfig = {
   labelLarge: Fonts.semiBold,
   labelMedium: Fonts.medium,
   labelSmall: Fonts.medium,
-};
+} as any;
 
 export const paperTheme = {
   ...MD3LightTheme,
