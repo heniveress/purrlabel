@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.routes';
 import catRoutes from './routes/cat.routes';
 import userRoutes from './routes/user.routes';
 import scanRoutes from './routes/scan.routes';
+import foodRoutes from './routes/food.routes';
 
 const app = express();
 const PORT = 3001;
@@ -19,6 +20,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/cats', catRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/scan', scanRoutes);
+app.use('/api/foods', foodRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
