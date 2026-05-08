@@ -19,9 +19,19 @@ enum ActivityLevel {
 }
 
 enum FoodType {
-  WET
-  DRY
-  SNACK
+  WET_COMPLETE
+  DRY_COMPLETE
+  WET_COMPLEMENTARY
+  DRY_TREAT
+  WET_TREAT
+}
+
+enum IngredientEvaluation {
+  GOOD
+  OK
+  BAD
+  DANGEROUS
+  NEUTRAL
 }
 
 model User {
@@ -38,22 +48,22 @@ model User {
 }
 
 model Cat {
-  id             Int           @id @default(autoincrement())
-  user_id        Int
-  name           String
-  image_url      String?
-  birth_date     DateTime
-  weight_kg      Decimal
-  gender         Gender
-  breed          String?
-  is_neutered    Boolean       @default(false)
+  id                   Int           @id @default(autoincrement())
+  user_id              Int
+  name                 String
+  image_url            String?
+  birth_date           DateTime
+  weight_kg            Decimal
+  gender               Gender
+  breed                String?
+  is_neutered          Boolean       @default(false)
   body_condition_score Int?
-  activity_level ActivityLevel
-  allergies      String?
-  health_notes   String?
-  created_at     DateTime      @default(now())
+  activity_level       ActivityLevel
+  allergies            String?
+  health_notes         String?
+  created_at           DateTime      @default(now())
 
-  user         User          @relation(fields: [user_id], references: [id])
+  user         User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
   scan_history ScanHistory[]
 }
 
@@ -73,16 +83,18 @@ model Food {
   ingredients_raw  String
   score            Decimal?
   score_breakdown  Json?
-  kcal_per_100g    Decimal
+  kcal_per_100g    Decimal?
   added_by_user_id Int?
   created_at       DateTime @default(now())
 
   brand        Brand            @relation(fields: [brand_id], references: [id])
-  added_by     User?            @relation("AddedBy", fields: [added_by_user_id], references: [id])
+  added_by     User?            @relation("AddedBy", fields: [added_by_user_id], references: [id], onDelete: SetNull)
   variants     FoodVariant[]
   ingredients  FoodIngredient[]
   tags         FoodTag[]
   scan_history ScanHistory[]
+
+  @@unique([name, brand_id])
 }
 
 model FoodVariant {
@@ -90,10 +102,13 @@ model FoodVariant {
   food_id    Int
   size_g     Int
   price      Decimal
+  image_url  String?
   created_at DateTime @default(now())
 
-  food         Food          @relation(fields: [food_id], references: [id])
+  food         Food          @relation(fields: [food_id], references: [id], onDelete: Cascade)
   scan_history ScanHistory[]
+
+  @@unique([food_id, size_g, price])
 }
 
 model Ingredient {
@@ -110,10 +125,10 @@ model FoodIngredient {
   ingredient_id   Int
   position        Int
   percentage      Decimal?
-  evaluation      String?
+  evaluation      IngredientEvaluation?
   evaluation_note String?
 
-  food       Food       @relation(fields: [food_id], references: [id])
+  food       Food       @relation(fields: [food_id], references: [id], onDelete: Cascade)
   ingredient Ingredient @relation(fields: [ingredient_id], references: [id])
 
   @@id([food_id, ingredient_id])
@@ -130,7 +145,7 @@ model FoodTag {
   food_id Int
   tag_id  Int
 
-  food Food @relation(fields: [food_id], references: [id])
+  food Food @relation(fields: [food_id], references: [id], onDelete: Cascade)
   tag  Tag  @relation(fields: [tag_id], references: [id])
 
   @@id([food_id, tag_id])
@@ -144,8 +159,8 @@ model ScanHistory {
   food_variant_id Int?
   scanned_at      DateTime @default(now())
 
-  user         User         @relation(fields: [user_id], references: [id])
-  cat          Cat?         @relation(fields: [cat_id], references: [id])
-  food         Food         @relation(fields: [food_id], references: [id])
-  food_variant FoodVariant? @relation(fields: [food_variant_id], references: [id])
+  user         User         @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  cat          Cat?         @relation(fields: [cat_id], references: [id], onDelete: SetNull)
+  food         Food         @relation(fields: [food_id], references: [id], onDelete: Cascade)
+  food_variant FoodVariant? @relation(fields: [food_variant_id], references: [id], onDelete: SetNull)
 }
