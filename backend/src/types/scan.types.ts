@@ -1,9 +1,6 @@
-export type IngredientEvaluation =
-  | 'good'
-  | 'ok'
-  | 'bad'
-  | 'dangerous'
-  | 'neutral';
+import { FoodType, IngredientEvaluation } from '../generated/prisma/enums';
+
+export type { FoodType, IngredientEvaluation };
 
 export type ScoreBadge = 'Bad' | 'OK' | 'Great';
 
@@ -12,13 +9,6 @@ export type PriceValueLabel =
   | 'Good value'
   | 'Average value'
   | 'Poor value';
-
-export type FoodType =
-  | 'wet_complete'
-  | 'dry_complete'
-  | 'wet_complementary'
-  | 'dry_treat'
-  | 'wet_treat';
 
 export interface ScanIngredient {
   name: string;
@@ -29,19 +19,14 @@ export interface ScanIngredient {
 
 export interface ScanResult {
   score: number;
-  badge: 'Bad' | 'OK' | 'Great';
+  badge: ScoreBadge;
   summary: string;
   longTermWarning: string | null;
   feedingGuideline: string | null;
   ingredientSplittingDetected: boolean;
   ingredients: ScanIngredient[];
   allergyWarning: string | null;
-  priceValueLabel:
-    | 'Great value'
-    | 'Good value'
-    | 'Average value'
-    | 'Poor value'
-    | null;
+  priceValueLabel: PriceValueLabel | null;
 }
 
 export interface ScanRequestBody {

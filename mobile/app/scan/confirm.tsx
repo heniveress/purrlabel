@@ -16,11 +16,11 @@ import { Colors } from '@/constants/theme';
 import api from '@/services/api';
 
 const FOOD_TYPES = [
-  { value: 'wet_complete', label: 'Wet – Complete' },
-  { value: 'wet_complementary', label: 'Wet – Complementary' },
-  { value: 'dry_complete', label: 'Dry – Complete' },
-  { value: 'wet_treat', label: 'Wet Treat' },
-  { value: 'dry_treat', label: 'Dry Treat' },
+  { value: 'WET_COMPLETE', label: 'Wet – Complete' },
+  { value: 'WET_COMPLEMENTARY', label: 'Wet – Complementary' },
+  { value: 'DRY_COMPLETE', label: 'Dry – Complete' },
+  { value: 'WET_TREAT', label: 'Wet Treat' },
+  { value: 'DRY_TREAT', label: 'Dry Treat' },
 ] as const;
 
 type FoodType = (typeof FOOD_TYPES)[number]['value'];
