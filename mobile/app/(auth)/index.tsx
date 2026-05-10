@@ -4,22 +4,10 @@ import { Link } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Surface, Text } from 'react-native-paper';
-import Svg, { Ellipse, Path } from 'react-native-svg';
 
-import { Fonts } from '@/constants/fonts';
 import { Colors } from '@/constants/theme';
-
-function PawSVG({ size = 100, color = '#FEFDEE' }: { size?: number; color?: string }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" fill={color}>
-      <Ellipse cx="22" cy="28" rx="10" ry="13" />
-      <Ellipse cx="44" cy="18" rx="10" ry="13" />
-      <Ellipse cx="66" cy="20" rx="10" ry="13" />
-      <Ellipse cx="84" cy="36" rx="9" ry="12" />
-      <Path d="M50 95 C25 95 14 75 18 58 C21 45 31 35 42 31 C46 29 50 28 54 29 C65 32 78 43 82 58 C86 75 75 95 50 95Z" />
-    </Svg>
-  );
-}
+import { Fonts } from '@/constants/fonts';
+import { PawSVG } from '@/components/PawSVG';
 
 const FEATURES = [
   {
