@@ -18,6 +18,8 @@ export interface ScanIngredient {
 }
 
 export interface ScanResult {
+  foodName: string;
+  foodBrand: string;
   score: number;
   badge: ScoreBadge;
   summary: string;
@@ -35,4 +37,6 @@ export interface ScanRequestBody {
   price?: number;
   weightGrams?: number;
   foodType?: FoodType;
+  brand?: string;
+  foodName?: string;
 }

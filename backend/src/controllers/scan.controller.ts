@@ -15,7 +15,7 @@ export const scanIngredients = async (
   next: NextFunction,
 ) => {
   try {
-    const { ocrText, catId, price, weightGrams, foodType } =
+    const { ocrText, catId, price, weightGrams, foodType, brand, foodName } =
       req.body as ScanRequestBody;
 
     if (!ocrText || ocrText.trim().length === 0) {
@@ -97,7 +97,11 @@ export const scanIngredients = async (
       return;
     }
 
-    res.json(scanResult);
+    res.json({
+      ...scanResult,
+      foodName: foodName ?? scanResult.foodName,
+      foodBrand: brand ?? scanResult.foodBrand,
+    });
   } catch (err) {
     next(err);
   }
