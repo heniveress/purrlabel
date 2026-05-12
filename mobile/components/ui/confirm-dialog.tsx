@@ -26,7 +26,11 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   return (
     <Portal>
-      <Dialog visible={visible} onDismiss={onDismiss} style={{ borderRadius: 20 }}>
+      <Dialog
+        visible={visible}
+        onDismiss={onDismiss}
+        style={{ borderRadius: 20, backgroundColor: Colors.surfaceContainerLowest }}
+      >
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Content>
           <Text variant="bodyMedium">{message}</Text>
