@@ -164,6 +164,26 @@ export const createFood = async (
   }
 };
 
+export const getBrands = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const search = (req.query.search as string | undefined)?.trim();
+
+    const brands = await prisma.brand.findMany({
+      where: search ? { name: { contains: search, mode: 'insensitive' } } : undefined,
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true },
+    });
+
+    res.json(brands);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const getFoods = async (
   req: Request,
   res: Response,
