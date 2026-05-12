@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { Colors } from '@/constants/theme';
-import { Fonts } from '@/constants/fonts';
+import { Fonts, FontSizes } from '@/constants/fonts';
 import type { InfoCard, ScanResult } from '@/types/scan';
 import { BADGE_VERDICT, cardStyle, EVAL_TAG, ScoreRing, scoreColor } from '@/utils/scan.utils';
 
@@ -34,11 +34,13 @@ export default function ResultScreen() {
           gap: 12,
         }}
       >
-        <Text style={{ color: Colors.error, ...Fonts.semiBold, fontSize: 15 }}>
+        <Text style={{ color: Colors.error, ...Fonts.semiBold, fontSize: FontSizes.action }}>
           Could not load result.
         </Text>
         <Pressable onPress={() => router.replace('/(tabs)' as any)}>
-          <Text style={{ color: Colors.primary, ...Fonts.semiBold, fontSize: 14 }}>Go home</Text>
+          <Text style={{ color: Colors.primary, ...Fonts.semiBold, fontSize: FontSizes.input }}>
+            Go home
+          </Text>
         </Pressable>
       </View>
     );
@@ -118,7 +120,7 @@ export default function ResultScreen() {
             width: 34,
             height: 34,
             borderRadius: 12,
-            backgroundColor: Colors.surfaceContainerLowest,
+            backgroundColor: 'rgba(255,255,255,0.12)',
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -128,21 +130,21 @@ export default function ResultScreen() {
         <View style={{ flex: 1, marginLeft: 10 }}>
           <Text
             style={{
-              fontSize: 11,
+              fontSize: FontSizes.label,
               ...Fonts.extraBold,
               color: Colors.outlineVariant,
               textTransform: 'uppercase',
               letterSpacing: 0.6,
             }}
           >
-            {data.foodBrand}
+            {data.weightGrams ? `${data.foodBrand} · ${data.weightGrams}G` : data.foodBrand}
           </Text>
           <Text
             style={{
-              fontSize: 18,
+              fontSize: FontSizes.display,
               ...Fonts.black,
               color: Colors.surface,
-              lineHeight: 23,
+              lineHeight: 24,
             }}
           >
             {data.foodName}
@@ -151,14 +153,14 @@ export default function ResultScreen() {
         <View style={{ width: 34 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16 }}>
         <View style={{ ...cardStyle, padding: 16, marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <ScoreRing score={data.score} size={82} strokeWidth={8} />
             <View style={{ flex: 1 }}>
               <Text
                 style={{
-                  fontSize: 17,
+                  fontSize: FontSizes.title,
                   ...Fonts.black,
                   color: verdictColor,
                   marginBottom: 4,
@@ -168,7 +170,7 @@ export default function ResultScreen() {
               </Text>
               <Text
                 style={{
-                  fontSize: 12,
+                  fontSize: FontSizes.caption,
                   ...Fonts.regular,
                   color: Colors.onSurfaceVariant,
                   lineHeight: 18,
@@ -189,7 +191,7 @@ export default function ResultScreen() {
                 >
                   <Text
                     style={{
-                      fontSize: 11,
+                      fontSize: FontSizes.label,
                       ...Fonts.extraBold,
                       color: Colors.onSecondaryContainer,
                     }}
@@ -220,12 +222,16 @@ export default function ResultScreen() {
               marginBottom: 2,
             }}
           >
-            <Text style={{ fontSize: 14, ...Fonts.extraBold, color: Colors.onSurface }}>
+            <Text
+              style={{ fontSize: FontSizes.input, ...Fonts.extraBold, color: Colors.onSurface }}
+            >
               Ingredient Breakdown
             </Text>
             {data.ingredients.length > 4 && (
               <Pressable onPress={() => setShowAll((v) => !v)}>
-                <Text style={{ fontSize: 11, ...Fonts.extraBold, color: Colors.primary }}>
+                <Text
+                  style={{ fontSize: FontSizes.label, ...Fonts.extraBold, color: Colors.primary }}
+                >
                   {showAll ? 'Collapse' : `Show all ${data.ingredients.length}`}
                 </Text>
               </Pressable>
@@ -261,16 +267,20 @@ export default function ResultScreen() {
                     flexShrink: 0,
                   }}
                 >
-                  <Text style={{ fontSize: 11, ...Fonts.extraBold, color: tag.text }}>{label}</Text>
+                  <Text style={{ fontSize: FontSizes.label, ...Fonts.extraBold, color: tag.text }}>
+                    {label}
+                  </Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontSize: 13, ...Fonts.bold, color: Colors.onSurface }}>
+                  <Text
+                    style={{ fontSize: FontSizes.body, ...Fonts.bold, color: Colors.onSurface }}
+                  >
                     {ing.name}
                   </Text>
                   {!!ing.note && (
                     <Text
                       style={{
-                        fontSize: 11,
+                        fontSize: FontSizes.label,
                         ...Fonts.regular,
                         color: Colors.onSurfaceVariant,
                         marginTop: 2,
@@ -301,11 +311,11 @@ export default function ResultScreen() {
               alignItems: 'flex-start',
             }}
           >
-            <Text style={{ fontSize: 18 }}>{card.icon}</Text>
+            <Text style={{ fontSize: FontSizes.display }}>{card.icon}</Text>
             <View style={{ flex: 1 }}>
               <Text
                 style={{
-                  fontSize: 13,
+                  fontSize: FontSizes.body,
                   ...Fonts.bold,
                   color: Colors.onSurface,
                   marginBottom: 3,
@@ -315,7 +325,7 @@ export default function ResultScreen() {
               </Text>
               <Text
                 style={{
-                  fontSize: 12,
+                  fontSize: FontSizes.caption,
                   ...Fonts.regular,
                   color: Colors.onSurface,
                   lineHeight: 18,
@@ -326,49 +336,37 @@ export default function ResultScreen() {
             </View>
           </View>
         ))}
-      </ScrollView>
 
-      <View
-        style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: insets.bottom + 16,
-          backgroundColor: Colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: Colors.outlineVariant,
-          gap: 8,
-        }}
-      >
-        <Pressable
-          onPress={() => router.replace('/scan/camera' as any)}
-          style={{
-            backgroundColor: Colors.surfaceContainerHigh,
-            borderRadius: 14,
-            paddingVertical: 14,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ fontSize: 15, ...Fonts.bold, color: Colors.onSurface }}>Scan again</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => Alert.alert('Coming soon')}
-          style={{
-            borderWidth: 1.5,
-            borderColor: Colors.primary,
-            borderRadius: 14,
-            paddingVertical: 14,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ fontSize: 15, ...Fonts.bold, color: Colors.primary }}>
-            Add to database
-          </Text>
-        </Pressable>
-      </View>
+        <View style={{ paddingTop: 4, gap: 8 }}>
+          <Pressable
+            onPress={() => router.replace('/scan/camera' as any)}
+            style={{
+              backgroundColor: Colors.surfaceContainerHigh,
+              borderRadius: 14,
+              paddingVertical: 14,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: Colors.onSurface }}>
+              Scan again
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => router.replace('/(tabs)' as any)}
+            style={{
+              borderWidth: 1.5,
+              borderColor: Colors.primary,
+              borderRadius: 14,
+              paddingVertical: 14,
+              alignItems: 'center',
+            }}
+          >
+            <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: Colors.primary }}>
+              Done
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </View>
   );
 }
