@@ -83,6 +83,7 @@ model Food {
   ingredients_raw  String
   score            Decimal?
   score_breakdown  Json?
+  ingredients_hash String?
   kcal_per_100g    Decimal?
   added_by_user_id Int?
   created_at       DateTime @default(now())
@@ -112,10 +113,8 @@ model FoodVariant {
 }
 
 model Ingredient {
-  id       Int     @id @default(autoincrement())
-  name     String  @unique
-  category String?
-  note     String?
+  id   Int    @id @default(autoincrement())
+  name String @unique
 
   foods FoodIngredient[]
 }
