@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
-import { Fonts } from '@/constants/fonts';
+import { Fonts, FontSizes } from '@/constants/fonts';
 
 export default function ScanLayout() {
   return (
@@ -13,7 +13,7 @@ export default function ScanLayout() {
           title: 'Confirm & Analyze',
           headerStyle: { backgroundColor: Colors.onSurface },
           headerTintColor: Colors.surface,
-          headerTitleStyle: { ...Fonts.black, fontSize: 20 },
+          headerTitleStyle: { ...Fonts.black, fontSize: FontSizes.header },
           headerTitleAlign: 'center',
           headerBackTitle: '',
         }}

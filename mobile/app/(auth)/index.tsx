@@ -7,7 +7,7 @@ import { Button, Surface, Text } from 'react-native-paper';
 
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
-import { PawSVG } from '@/components/PawSVG';
+import { PawSVG } from '@/components/paw-svg';
 
 const FEATURES = [
   {

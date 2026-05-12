@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MlkitOcr from 'react-native-mlkit-ocr';
 
 import { Colors } from '@/constants/theme';
-import { Fonts } from '@/constants/fonts';
+import { Fonts, FontSizes } from '@/constants/fonts';
 
 export default function EditScreen() {
   const router = useRouter();
@@ -54,7 +54,9 @@ export default function EditScreen() {
             paddingVertical: 8,
           }}
         >
-          <Text style={{ fontSize: 14, ...Fonts.bold, color: Colors.surface }}>Retake</Text>
+          <Text style={{ fontSize: FontSizes.input, ...Fonts.bold, color: Colors.surface }}>
+            Retake
+          </Text>
         </Pressable>
 
         <Pressable
@@ -71,7 +73,9 @@ export default function EditScreen() {
           {loading ? (
             <ActivityIndicator size="small" color={Colors.onPrimary} />
           ) : (
-            <Text style={{ fontSize: 14, ...Fonts.bold, color: Colors.onPrimary }}>Continue</Text>
+            <Text style={{ fontSize: FontSizes.input, ...Fonts.bold, color: Colors.onPrimary }}>
+              Continue
+            </Text>
           )}
         </Pressable>
       </View>
@@ -87,7 +91,7 @@ export default function EditScreen() {
       >
         <Text
           style={{
-            fontSize: 13,
+            fontSize: FontSizes.caption,
             ...Fonts.semiBold,
             color: Colors.outlineVariant,
             textAlign: 'center',

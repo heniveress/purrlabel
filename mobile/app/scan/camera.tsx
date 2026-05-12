@@ -3,11 +3,12 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useRef, useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { Colors } from '@/constants/theme';
+import { Fonts, FontSizes } from '@/constants/fonts';
 
 export default function CameraScreen() {
   const router = useRouter();
@@ -31,6 +32,28 @@ export default function CameraScreen() {
     }
   }, [router]);
 
+  const handleGalleryPick = async () => {
+    if (capturing.current) return;
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission required', 'Gallery access is needed to pick a photo.');
+      return;
+    }
+    capturing.current = true;
+    setIsCapturing(true);
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.8,
+      });
+      if (result.canceled) return;
+      router.push({ pathname: '/scan/edit', params: { imageUri: result.assets[0].uri } } as any);
+    } finally {
+      capturing.current = false;
+      setIsCapturing(false);
+    }
+  };
+
   if (!permission) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
 
   if (!permission.granted) {
@@ -45,7 +68,14 @@ export default function CameraScreen() {
           paddingHorizontal: 32,
         }}
       >
-        <Text style={{ color: Colors.surface, fontSize: 16, textAlign: 'center' }}>
+        <Text
+          style={{
+            fontSize: FontSizes.action,
+            ...Fonts.regular,
+            color: Colors.surface,
+            textAlign: 'center',
+          }}
+        >
           Camera access is required to scan ingredients.
         </Text>
         <Pressable
@@ -57,7 +87,7 @@ export default function CameraScreen() {
             borderRadius: 24,
           }}
         >
-          <Text style={{ color: Colors.onPrimary, fontFamily: 'Nunito_700Bold', fontSize: 15 }}>
+          <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: Colors.onPrimary }}>
             {permission.canAskAgain ? 'Grant Permission' : 'Open Settings'}
           </Text>
         </Pressable>
@@ -68,23 +98,6 @@ export default function CameraScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" enableTorch={flash === 'on'} />
-
-      <Pressable
-        onPress={() => router.back()}
-        style={{
-          position: 'absolute',
-          top: insets.top + 12,
-          left: 16,
-          width: 40,
-          height: 40,
-          borderRadius: 20,
-          backgroundColor: 'rgba(0,0,0,0.45)',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <MaterialIcons name="arrow-back" size={22} color="#fff" />
-      </Pressable>
 
       <View
         style={{
@@ -102,22 +115,7 @@ export default function CameraScreen() {
         }}
       >
         <Pressable
-          onPress={async () => {
-            if (capturing.current) return;
-            capturing.current = true;
-            setIsCapturing(true);
-            try {
-              const result = await ImagePicker.launchImageLibraryAsync({
-                mediaTypes: ['images'],
-                quality: 0.8,
-              });
-              if (result.canceled) return;
-              router.push({ pathname: '/scan/edit', params: { imageUri: result.assets[0].uri } } as any);
-            } finally {
-              capturing.current = false;
-              setIsCapturing(false);
-            }
-          }}
+          onPress={handleGalleryPick}
           style={{
             width: 44,
             height: 44,

@@ -3,8 +3,9 @@ import { Animated, Easing, Pressable, Text, useWindowDimensions, View } from 're
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
+import { Fonts, FontSizes } from '@/constants/fonts';
 import api from '@/services/api';
-import { PawIcon, STEPS } from '@/components/PawSVG';
+import { PawIcon, STEPS } from '@/components/paw-svg';
 
 export default function LoadingScreen() {
   const router = useRouter();
@@ -96,8 +97,8 @@ export default function LoadingScreen() {
       >
         <Text
           style={{
-            fontSize: 15,
-            fontFamily: 'Nunito_700Bold',
+            fontSize: FontSizes.action,
+            ...Fonts.bold,
             color: Colors.error,
             textAlign: 'center',
           }}
@@ -113,9 +114,7 @@ export default function LoadingScreen() {
             paddingHorizontal: 32,
           }}
         >
-          <Text
-            style={{ fontSize: 14, fontFamily: 'Nunito_800ExtraBold', color: Colors.onPrimary }}
-          >
+          <Text style={{ fontSize: FontSizes.input, ...Fonts.extraBold, color: Colors.onPrimary }}>
             Go back
           </Text>
         </Pressable>
@@ -149,8 +148,8 @@ export default function LoadingScreen() {
 
       <Animated.Text
         style={{
-          fontSize: 18,
-          fontFamily: 'Nunito_800ExtraBold',
+          fontSize: FontSizes.display,
+          ...Fonts.extraBold,
           color: Colors.onSurface,
           opacity: fadeAnim,
         }}
@@ -160,9 +159,9 @@ export default function LoadingScreen() {
 
       <Text
         style={{
-          fontSize: 12,
-          fontFamily: 'Nunito_600SemiBold',
-          color: '#6B5E53',
+          fontSize: FontSizes.caption,
+          ...Fonts.semiBold,
+          color: Colors.onSurfaceVariant,
         }}
       >
         AI is analyzing the label
