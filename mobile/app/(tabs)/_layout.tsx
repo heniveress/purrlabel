@@ -18,7 +18,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#2a2520' : '#FFFEF5',
+          backgroundColor: Colors.surfaceContainerLowest,
           borderTopColor: 'rgba(69,60,52,0.1)',
           height: 70,
         },
@@ -59,6 +59,12 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="result"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="scan-detail"
         options={{
           href: null,
         }}
