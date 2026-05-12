@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
+  FlatList,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -11,8 +12,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import api from '@/services/api';
 import { Colors } from '@/constants/theme';
-import { Fonts } from '@/constants/fonts';
+import { Fonts, FontSizes } from '@/constants/fonts';
+import { useCatStore } from '@/store/cat.store';
 
 const FOOD_TYPES = [
   { value: 'WET_COMPLETE', label: 'Wet – Complete' },
@@ -30,6 +33,8 @@ export default function ConfirmScreen() {
   const { ocrText: rawOcrText } = useLocalSearchParams<{ ocrText: string }>();
   const initialText = Array.isArray(rawOcrText) ? rawOcrText[0] : (rawOcrText ?? '');
 
+  const activeCatId = useCatStore((s) => s.activeCatId);
+
   const scrollRef = useRef<ScrollView>(null);
   const foodTypeY = useRef(0);
   const productDetailsY = useRef(0);
@@ -37,13 +42,60 @@ export default function ConfirmScreen() {
   const [text, setText] = useState(initialText);
   const [isEditing, setIsEditing] = useState(false);
   const [foodType, setFoodType] = useState<FoodType | null>(null);
-  const [foodName, setFoodName] = useState('');
   const [brand, setBrand] = useState('');
+  const [foodName, setFoodName] = useState('');
   const [price, setPrice] = useState('');
   const [weightGrams, setWeightGrams] = useState('');
+  const [weightUnit, setWeightUnit] = useState<'g' | 'kg'>('g');
   const [kcalPer100g, setKcalPer100g] = useState('');
   const [foodTypeError, setFoodTypeError] = useState(false);
+  const [brandError, setBrandError] = useState(false);
   const [foodNameError, setFoodNameError] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [brandSuggestions, setBrandSuggestions] = useState<{ id: number; name: string }[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const brandDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const fetchBrands = async (search?: string) => {
+    try {
+      const { data } = await api.get('/foods/brands', {
+        params: search ? { search } : undefined,
+      });
+      setBrandSuggestions(data);
+      setShowSuggestions(data.length > 0);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleBrandFocus = () => {
+    fetchBrands(brand.trim() || undefined);
+  };
+
+  const handleBrandChange = (v: string) => {
+    setBrand(v);
+    if (v.trim()) setBrandError(false);
+    if (brandDebounceRef.current) clearTimeout(brandDebounceRef.current);
+    brandDebounceRef.current = setTimeout(() => fetchBrands(v.trim() || undefined), 300);
+  };
+
+  const handleBrandSelect = (name: string) => {
+    setBrand(name);
+    setBrandSuggestions([]);
+    setShowSuggestions(false);
+    setBrandError(false);
+  };
+
+  const handleTranslate = async () => {
+    if (!foodName.trim() || translating) return;
+    setTranslating(true);
+    try {
+      const { data } = await api.post('/scan/translate', { foodName: foodName.trim() });
+      setFoodName(data.translated);
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const handleAnalyze = () => {
     if (!foodType) {
@@ -53,6 +105,13 @@ export default function ConfirmScreen() {
     }
     setFoodTypeError(false);
 
+    if (!brand.trim()) {
+      setBrandError(true);
+      scrollRef.current?.scrollTo({ y: productDetailsY.current - 20, animated: true });
+      return;
+    }
+    setBrandError(false);
+
     if (!foodName.trim()) {
       setFoodNameError(true);
       scrollRef.current?.scrollTo({ y: productDetailsY.current - 20, animated: true });
@@ -60,14 +119,20 @@ export default function ConfirmScreen() {
     }
     setFoodNameError(false);
 
+    const toTitleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+
     const body: Record<string, unknown> = {
       ocrText: text,
       foodType,
-      foodName: foodName.trim(),
+      brand: brand.trim(),
+      foodName: toTitleCase(foodName.trim()),
+      ...(activeCatId ? { catId: activeCatId } : {}),
     };
-    if (brand) body.brand = brand;
     if (price) body.price = parseFloat(price);
-    if (weightGrams) body.weightGrams = parseInt(weightGrams, 10);
+    if (weightGrams) {
+      const parsed = parseFloat(weightGrams);
+      body.weightGrams = weightUnit === 'kg' ? Math.round(parsed * 1000) : Math.round(parsed);
+    }
     if (kcalPer100g) body.kcalPer100g = parseInt(kcalPer100g, 10);
 
     router.push({
@@ -76,32 +141,12 @@ export default function ConfirmScreen() {
     } as any);
   };
 
-  const detailFields = [
-    { label: 'Brand name', value: brand, onChangeText: setBrand, keyboardType: 'default' },
-    { label: 'Price in lei', value: price, onChangeText: setPrice, keyboardType: 'decimal-pad' },
-    {
-      label: 'Weight in grams',
-      value: weightGrams,
-      onChangeText: setWeightGrams,
-      keyboardType: 'number-pad',
-    },
-    {
-      label: 'kcal per 100g',
-      value: kcalPer100g,
-      onChangeText: setKcalPer100g,
-      keyboardType: 'number-pad',
-    },
-  ];
-
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: Colors.surface }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: Colors.surface }} behavior="padding">
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 16, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         <Text style={sectionLabel}>Extracted text</Text>
@@ -123,7 +168,7 @@ export default function ConfirmScreen() {
               autoFocus
               style={{
                 maxHeight: 160,
-                fontSize: 13,
+                fontSize: FontSizes.caption,
                 ...Fonts.regular,
                 color: Colors.onSurface,
                 lineHeight: 20,
@@ -133,7 +178,7 @@ export default function ConfirmScreen() {
             <ScrollView style={{ maxHeight: 160 }} nestedScrollEnabled>
               <Text
                 style={{
-                  fontSize: 13,
+                  fontSize: FontSizes.caption,
                   ...Fonts.regular,
                   color: Colors.onSurface,
                   lineHeight: 20,
@@ -148,7 +193,7 @@ export default function ConfirmScreen() {
           onPress={() => setIsEditing((v) => !v)}
           style={{ alignSelf: 'flex-end', marginBottom: 24, paddingVertical: 4 }}
         >
-          <Text style={{ fontSize: 13, ...Fonts.semiBold, color: Colors.primary }}>
+          <Text style={{ fontSize: FontSizes.caption, ...Fonts.semiBold, color: Colors.primary }}>
             {isEditing ? 'Done' : 'Edit'}
           </Text>
         </Pressable>
@@ -182,7 +227,7 @@ export default function ConfirmScreen() {
                 >
                   <Text
                     style={{
-                      fontSize: 13,
+                      fontSize: FontSizes.caption,
                       ...Fonts.semiBold,
                       color: selected ? Colors.onPrimary : Colors.onSurfaceVariant,
                     }}
@@ -194,13 +239,7 @@ export default function ConfirmScreen() {
             })}
           </View>
           {foodTypeError && (
-            <Text
-              style={{
-                fontSize: 12,
-                color: Colors.error,
-                ...Fonts.regular,
-              }}
-            >
+            <Text style={{ fontSize: FontSizes.label, color: Colors.error, ...Fonts.regular }}>
               Please select a food type.
             </Text>
           )}
@@ -224,22 +263,116 @@ export default function ConfirmScreen() {
           >
             <View>
               <Text style={fieldLabel}>
-                Food name{'  '}
+                Brand name{'  '}
                 <Text style={{ color: Colors.error }}>*</Text>
               </Text>
               <TextInput
-                value={foodName}
-                onChangeText={(v) => {
-                  setFoodName(v);
-                  if (v.trim()) setFoodNameError(false);
-                }}
+                value={brand}
+                onFocus={handleBrandFocus}
+                onChangeText={handleBrandChange}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
                 placeholderTextColor={Colors.outline}
                 style={{
                   backgroundColor: Colors.surfaceContainerLow,
                   borderRadius: 10,
                   paddingHorizontal: 13,
                   paddingVertical: 11,
-                  fontSize: 14,
+                  fontSize: FontSizes.input,
+                  ...Fonts.semiBold,
+                  color: Colors.onSurface,
+                }}
+              />
+              {showSuggestions && (
+                <FlatList
+                  data={brandSuggestions}
+                  keyExtractor={(item) => String(item.id)}
+                  keyboardShouldPersistTaps="handled"
+                  scrollEnabled={false}
+                  style={{
+                    backgroundColor: Colors.surfaceContainerLow,
+                    borderRadius: 10,
+                    marginTop: 4,
+                    borderWidth: 1,
+                    borderColor: Colors.outlineVariant,
+                  }}
+                  renderItem={({ item, index }) => (
+                    <Pressable
+                      onPress={() => handleBrandSelect(item.name)}
+                      style={{
+                        paddingHorizontal: 13,
+                        paddingVertical: 11,
+                        borderTopWidth: index === 0 ? 0 : 1,
+                        borderTopColor: Colors.outlineVariant,
+                      }}
+                    >
+                      <Text style={{ fontSize: FontSizes.input, ...Fonts.semiBold, color: Colors.onSurface }}>
+                        {item.name}
+                      </Text>
+                    </Pressable>
+                  )}
+                />
+              )}
+              {brandError && (
+                <Text
+                  style={{
+                    fontSize: FontSizes.label,
+                    color: Colors.error,
+                    ...Fonts.regular,
+                    marginTop: 4,
+                  }}
+                >
+                  Please enter the brand name.
+                </Text>
+              )}
+            </View>
+
+            <View>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 4,
+                }}
+              >
+                <Text style={fieldLabel}>
+                  Food name{'  '}
+                  <Text style={{ color: Colors.error }}>*</Text>
+                </Text>
+                <Pressable
+                  onPress={handleTranslate}
+                  disabled={!foodName.trim() || translating}
+                  style={{ paddingVertical: 2, paddingHorizontal: 4 }}
+                >
+                  {translating ? (
+                    <ActivityIndicator size="small" color={Colors.primary} />
+                  ) : (
+                    <Text
+                      style={{
+                        fontSize: FontSizes.label,
+                        ...Fonts.semiBold,
+                        color: foodName.trim() ? Colors.primary : Colors.outline,
+                      }}
+                    >
+                      Translate
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+              <TextInput
+                value={foodName}
+                onChangeText={(v) => {
+                  setFoodName(v);
+                  if (v.trim()) setFoodNameError(false);
+                }}
+                autoCapitalize="words"
+                placeholderTextColor={Colors.outline}
+                style={{
+                  backgroundColor: Colors.surfaceContainerLow,
+                  borderRadius: 10,
+                  paddingHorizontal: 13,
+                  paddingVertical: 11,
+                  fontSize: FontSizes.input,
                   ...Fonts.semiBold,
                   color: Colors.onSurface,
                 }}
@@ -247,7 +380,7 @@ export default function ConfirmScreen() {
               {foodNameError && (
                 <Text
                   style={{
-                    fontSize: 12,
+                    fontSize: FontSizes.label,
                     color: Colors.error,
                     ...Fonts.regular,
                     marginTop: 4,
@@ -258,58 +391,90 @@ export default function ConfirmScreen() {
               )}
             </View>
 
-            {detailFields.map(({ label, value, onChangeText, keyboardType }) => (
-              <View key={label}>
-                <Text style={fieldLabel}>{label}</Text>
+            <View>
+              <Text style={fieldLabel}>Price in lei</Text>
+              <TextInput
+                value={price}
+                onChangeText={setPrice}
+                keyboardType="decimal-pad"
+                placeholderTextColor={Colors.outline}
+                style={inputStyle}
+              />
+            </View>
+
+            <View>
+              <Text style={fieldLabel}>Weight</Text>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
                 <TextInput
-                  value={value}
-                  onChangeText={onChangeText}
-                  keyboardType={keyboardType as any}
+                  value={weightGrams}
+                  onChangeText={setWeightGrams}
+                  keyboardType={weightUnit === 'kg' ? 'decimal-pad' : 'number-pad'}
                   placeholderTextColor={Colors.outline}
-                  style={{
-                    backgroundColor: Colors.surfaceContainerLow,
-                    borderRadius: 10,
-                    paddingHorizontal: 13,
-                    paddingVertical: 11,
-                    fontSize: 14,
-                    ...Fonts.semiBold,
-                    color: Colors.onSurface,
-                  }}
+                  style={[inputStyle, { flex: 1 }]}
                 />
+                {(['g', 'kg'] as const).map((unit) => (
+                  <Pressable
+                    key={unit}
+                    onPress={() => setWeightUnit(unit)}
+                    style={{
+                      paddingHorizontal: 16,
+                      justifyContent: 'center',
+                      borderRadius: 10,
+                      backgroundColor:
+                        weightUnit === unit ? Colors.primary : Colors.surfaceContainerLow,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: FontSizes.input,
+                        ...Fonts.semiBold,
+                        color: weightUnit === unit ? Colors.onPrimary : Colors.onSurfaceVariant,
+                      }}
+                    >
+                      {unit}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-            ))}
+            </View>
+
+            <View>
+              <Text style={fieldLabel}>kcal per 100g</Text>
+              <TextInput
+                value={kcalPer100g}
+                onChangeText={setKcalPer100g}
+                keyboardType="number-pad"
+                placeholderTextColor={Colors.outline}
+                style={inputStyle}
+              />
+            </View>
           </View>
         </View>
-      </ScrollView>
 
-      <View
-        style={{
-          paddingHorizontal: 16,
-          paddingTop: 12,
-          paddingBottom: insets.bottom + 16,
-          backgroundColor: Colors.surface,
-          borderTopWidth: 1,
-          borderTopColor: Colors.outlineVariant,
-        }}
-      >
-        <Pressable
-          onPress={handleAnalyze}
-          style={{
-            backgroundColor: Colors.primary,
-            borderRadius: 16,
-            paddingVertical: 16,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={{ fontSize: 15, ...Fonts.extraBold, color: Colors.onPrimary }}>Analyze</Text>
-        </Pressable>
-      </View>
+        <View style={{ marginTop: 'auto', paddingTop: 20 }}>
+          <Pressable
+            onPress={handleAnalyze}
+            style={{
+              backgroundColor: Colors.primary,
+              borderRadius: 16,
+              paddingVertical: 16,
+              alignItems: 'center',
+            }}
+          >
+            <Text
+              style={{ fontSize: FontSizes.action, ...Fonts.extraBold, color: Colors.onPrimary }}
+            >
+              Analyze
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const sectionLabel = {
-  fontSize: 11,
+  fontSize: FontSizes.label,
   ...Fonts.extraBold,
   color: Colors.outline,
   marginBottom: 8,
@@ -318,10 +483,20 @@ const sectionLabel = {
 };
 
 const fieldLabel = {
-  fontSize: 11,
+  fontSize: FontSizes.label,
   ...Fonts.extraBold,
   color: Colors.outline,
   marginBottom: 4,
   textTransform: 'uppercase' as const,
   letterSpacing: 0.5,
+};
+
+const inputStyle = {
+  backgroundColor: Colors.surfaceContainerLow,
+  borderRadius: 10,
+  paddingHorizontal: 13,
+  paddingVertical: 11,
+  fontSize: FontSizes.input,
+  ...Fonts.semiBold,
+  color: Colors.onSurface,
 };
