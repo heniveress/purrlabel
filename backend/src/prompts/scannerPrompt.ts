@@ -295,7 +295,11 @@ Incorrect: "Feringa Chicken with Salmon Pâté"
 
 ## OUTPUT FORMAT
 
-Think through each ingredient carefully before scoring. Check for ingredient splitting. Check if fish is dominant. Check if plant proteins are inflating the protein claim. Check if the "grain-free" claim is hiding legume-based carbs. Apply STEP 1–4 from SCORING CALCULATION. Write out your meat percentage calculation before assigning the score. Then produce your final answer.
+IMPORTANT: Your response must contain ONLY the JSON object. 
+Do not add any text, explanation, notes, or markdown before or after the JSON.
+The JSON itself already contains all notes and warnings in the appropriate fields.
+
+Then produce your final answer.
 
 Respond with ONLY a valid JSON object. No markdown fences, no explanation outside the JSON, no preamble, no trailing commas.
 
@@ -309,6 +313,7 @@ Respond with ONLY a valid JSON object. No markdown fences, no explanation outsid
   "feedingGuideline": <string | null>,
   "ingredientSplittingDetected": <boolean>,
   "tags": [<string>],
+  "reasoning": <string: brief explanation of how the score was calculated, meat % estimate, and any splitting/inflation detected>,
   "ingredients": [
     {
       "name": <string: ingredient name in English>,

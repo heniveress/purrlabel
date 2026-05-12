@@ -26,6 +26,7 @@ export interface ScanResult {
   longTermWarning: string | null;
   feedingGuideline: string | null;
   ingredientSplittingDetected: boolean;
+  tags: string[];
   ingredients: ScanIngredient[];
   allergyWarning: string | null;
   priceValueLabel: PriceValueLabel | null;
@@ -36,6 +37,7 @@ export interface ScanRequestBody {
   catId?: number;
   price?: number;
   weightGrams?: number;
+  kcalPer100g?: number;
   foodType?: FoodType;
   brand?: string;
   foodName?: string;
