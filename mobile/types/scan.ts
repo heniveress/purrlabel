@@ -21,6 +21,13 @@ export interface ScanResult {
   priceValueLabel: PriceValueLabel | null;
   foodName: string;
   foodBrand: string;
+  weightGrams?: number;
+  foodId?: number;
+}
+
+export interface ScanDetailResult extends ScanResult {
+  foodId: number;
+  analyzed: boolean;
 }
 
 export interface InfoCard {
@@ -30,4 +37,16 @@ export interface InfoCard {
   text: string;
   bg: string;
   border: string;
+}
+
+export interface RecentScan {
+  id: number;
+  scanned_at: string;
+  food: {
+    id: number;
+    name: string;
+    score: number | null;
+    brand: { name: string };
+  };
+  food_variant: { size_g: number; price: number } | null;
 }

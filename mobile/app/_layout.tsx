@@ -41,6 +41,7 @@ function RootLayoutNav() {
     <Stack>
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="scan" options={{ headerShown: false }} />
       <Stack.Screen
         name="add-cat"
         options={{ headerShown: false, animation: 'slide_from_bottom' }}

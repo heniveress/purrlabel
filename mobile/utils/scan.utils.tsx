@@ -63,6 +63,13 @@ export const cardStyle = {
   elevation: 3,
 } as const;
 
+export function relativeDate(isoDate: string): string {
+  const days = Math.floor((Date.now() - new Date(isoDate).getTime()) / 86_400_000);
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${days} days ago`;
+}
+
 export function ScoreRing({
   score,
   size,
