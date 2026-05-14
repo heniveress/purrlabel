@@ -35,14 +35,12 @@ export const createFood = async (
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      // 1. Brand upsert
       const brand = await tx.brand.upsert({
         where: { name: body.brandName },
         update: {},
         create: { name: body.brandName },
       });
 
-      // 2. Food upsert
       const food = await tx.food.upsert({
         where: {
           name_brand_id: {
@@ -68,7 +66,6 @@ export const createFood = async (
         },
       });
 
-      // 3. FoodVariant upsert — ha ugyanaz a food + size + price, ne crasheljen
       const variant = await tx.foodVariant.upsert({
         where: {
           food_id_size_g_price: {
@@ -88,7 +85,6 @@ export const createFood = async (
         },
       });
 
-      // 4. Ingredient upsert + FoodIngredient upsert
       for (const ing of body.ingredients) {
         const ingredient = await tx.ingredient.upsert({
           where: { name: ing.name },
@@ -120,7 +116,6 @@ export const createFood = async (
         });
       }
 
-      // 5. Tag upsert + FoodTag upsert
       if (body.tags && body.tags.length > 0) {
         for (const tagName of body.tags) {
           const tag = await tx.tag.upsert({
@@ -145,7 +140,6 @@ export const createFood = async (
         }
       }
 
-      // 6. ScanHistory create — ez mindig új rekord, minden szkennelés külön bejegyzés
       const scan = await tx.scanHistory.create({
         data: {
           user_id: userId!,
@@ -173,7 +167,9 @@ export const getBrands = async (
     const search = (req.query.search as string | undefined)?.trim();
 
     const brands = await prisma.brand.findMany({
-      where: search ? { name: { contains: search, mode: 'insensitive' } } : undefined,
+      where: search
+        ? { name: { contains: search, mode: 'insensitive' } }
+        : undefined,
       orderBy: { name: 'asc' },
       select: { id: true, name: true },
     });
