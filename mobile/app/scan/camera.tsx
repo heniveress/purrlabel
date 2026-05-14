@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
@@ -25,7 +26,10 @@ export default function CameraScreen() {
     setIsCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.8, base64: false });
-      router.push({ pathname: '/scan/edit', params: { imageUri: photo!.uri } } as any);
+      const manipRef = await ImageManipulator.manipulate(photo!.uri).renderAsync();
+      const normalized = await manipRef.saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
+      manipRef.release();
+      router.push({ pathname: '/scan/edit', params: { imageUri: normalized.uri } } as any);
     } finally {
       capturing.current = false;
       setIsCapturing(false);
@@ -47,7 +51,10 @@ export default function CameraScreen() {
         quality: 0.8,
       });
       if (result.canceled) return;
-      router.push({ pathname: '/scan/edit', params: { imageUri: result.assets[0].uri } } as any);
+      const manipRef = await ImageManipulator.manipulate(result.assets[0].uri).renderAsync();
+      const normalized = await manipRef.saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
+      manipRef.release();
+      router.push({ pathname: '/scan/edit', params: { imageUri: normalized.uri } } as any);
     } finally {
       capturing.current = false;
       setIsCapturing(false);
@@ -97,7 +104,13 @@ export default function CameraScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <CameraView ref={cameraRef} style={{ flex: 1 }} facing="back" enableTorch={flash === 'on'} />
+      <CameraView
+        ref={cameraRef}
+        style={{ flex: 1 }}
+        facing="back"
+        enableTorch={flash === 'on'}
+        zoom={0}
+      />
 
       <View
         style={{
