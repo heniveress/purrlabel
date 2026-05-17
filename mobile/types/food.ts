@@ -1,0 +1,44 @@
+export const FOOD_TYPES = [
+  { value: 'WET_COMPLETE', label: 'Wet – Complete' },
+  { value: 'WET_COMPLEMENTARY', label: 'Wet – Complementary' },
+  { value: 'DRY_COMPLETE', label: 'Dry – Complete' },
+  { value: 'WET_TREAT', label: 'Wet Treat' },
+  { value: 'DRY_TREAT', label: 'Dry Treat' },
+] as const;
+
+export type FoodType = (typeof FOOD_TYPES)[number]['value'];
+
+export type TierFilter = 'all' | 'budget' | 'mid' | 'premium';
+export type TypeFilter = 'all' | 'wet' | 'dry';
+
+export const TIER_CHIPS: { label: string; value: TierFilter }[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Budget', value: 'budget' },
+  { label: 'Mid', value: 'mid' },
+  { label: 'Premium', value: 'premium' },
+];
+
+export const TYPE_CHIPS: { label: string; value: TypeFilter }[] = [
+  { label: 'All', value: 'all' },
+  { label: 'Wet', value: 'wet' },
+  { label: 'Dry', value: 'dry' },
+];
+
+export interface FoodVariant {
+  id: number;
+  size_g: number;
+  price: number;
+  image_url: string | null;
+}
+
+export interface FoodItem {
+  id: number;
+  name: string;
+  type: FoodType;
+  score: number | null;
+  kcal_per_100g: number | null;
+  brand: { id: number; name: string };
+  variants: FoodVariant[];
+  leiPer100g: number | null;
+  tier: 'budget' | 'mid' | 'premium' | null;
+}

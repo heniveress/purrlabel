@@ -16,16 +16,7 @@ import api from '@/services/api';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { useCatStore } from '@/store/cat.store';
-
-const FOOD_TYPES = [
-  { value: 'WET_COMPLETE', label: 'Wet – Complete' },
-  { value: 'WET_COMPLEMENTARY', label: 'Wet – Complementary' },
-  { value: 'DRY_COMPLETE', label: 'Dry – Complete' },
-  { value: 'WET_TREAT', label: 'Wet Treat' },
-  { value: 'DRY_TREAT', label: 'Dry Treat' },
-] as const;
-
-type FoodType = (typeof FOOD_TYPES)[number]['value'];
+import { FOOD_TYPES, FoodType } from '@/types/food';
 
 export default function ConfirmScreen() {
   const router = useRouter();
@@ -305,7 +296,13 @@ export default function ConfirmScreen() {
                         borderTopColor: Colors.outlineVariant,
                       }}
                     >
-                      <Text style={{ fontSize: FontSizes.input, ...Fonts.semiBold, color: Colors.onSurface }}>
+                      <Text
+                        style={{
+                          fontSize: FontSizes.input,
+                          ...Fonts.semiBold,
+                          color: Colors.onSurface,
+                        }}
+                      >
                         {item.name}
                       </Text>
                     </Pressable>
