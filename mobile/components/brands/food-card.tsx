@@ -50,7 +50,7 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
       {item.variants[0]?.image_url ? (
         <Image
           source={{ uri: item.variants[0].image_url }}
-          style={{ width: 48, height: 48, borderRadius: 10 }}
+          style={{ width: 128, height: 128, borderRadius: 10 }}
           resizeMode="cover"
         />
       ) : (

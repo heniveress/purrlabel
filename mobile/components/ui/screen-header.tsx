@@ -10,10 +10,11 @@ import { Colors } from '@/constants/theme';
 interface ScreenHeaderProps {
   title: string;
   subtitle?: string;
+  left?: React.ReactNode;
   right?: React.ReactNode;
 }
 
-export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
+export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps) {
   const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
   const bg = colorScheme === 'dark' ? Colors.dark.background : Colors.onSurface;
@@ -32,8 +33,10 @@ export function ScreenHeader({ title, subtitle, right }: ScreenHeaderProps) {
         <View
           style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}
         >
+          {left ? <View style={{ marginRight: 8 }}>{left}</View> : null}
           <View style={{ flex: 1 }}>
             <Text
+              numberOfLines={1}
               style={{
                 color: Colors.surface,
                 fontFamily: 'Nunito_900Black',

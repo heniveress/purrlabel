@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { Text, Button, ActivityIndicator } from 'react-native-paper';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
@@ -11,19 +11,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { FoodItem, TierFilter, TypeFilter, TIER_CHIPS, TYPE_CHIPS } from '@/types/food';
 import FoodCard from '@/components/brands/food-card';
 import api from '@/services/api';
-
-const chipBase = {
-  borderRadius: 20,
-  paddingHorizontal: 14,
-  paddingVertical: 6,
-  ...Fonts.bold,
-  fontSize: FontSizes.label,
-} as const;
-
-const inactiveChip = {
-  backgroundColor: 'rgba(69,60,52,0.09)',
-  color: Colors.onSurfaceVariant,
-} as const;
+import { chipBase, inactiveChip } from '@/styles/brand.styles';
 
 export default function BrandsScreen() {
   const insets = useSafeAreaInsets();
@@ -50,9 +38,11 @@ export default function BrandsScreen() {
       });
   }, []);
 
-  useEffect(() => {
-    fetchFoods();
-  }, [fetchFoods]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchFoods();
+    }, [fetchFoods])
+  );
 
   const filtered = foods.filter((f) => {
     if (tierFilter !== 'all' && f.tier !== tierFilter) return false;
@@ -179,7 +169,12 @@ export default function BrandsScreen() {
                 <FoodCard
                   key={String(item.id)}
                   item={item}
-                  onPress={() => router.push(`/brands/${item.id}` as any)}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/brands/product-detail',
+                      params: { id: item.id },
+                    } as any)
+                  }
                 />
               ))
             )}

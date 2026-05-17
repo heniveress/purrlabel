@@ -30,3 +30,5 @@ export interface AuthState {
   deleteAccount: () => Promise<void>;
   clearError: () => void;
 }
+
+export type Tab = 'login' | 'register';

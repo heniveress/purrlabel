@@ -24,6 +24,7 @@ export const TYPE_CHIPS: { label: string; value: TypeFilter }[] = [
   { label: 'Dry', value: 'dry' },
 ];
 
+export const FOOD_TYPE_VALUES = FOOD_TYPES.map((ft) => ft.value) as [FoodType, ...FoodType[]];
 export interface FoodVariant {
   id: number;
   size_g: number;
@@ -40,5 +41,30 @@ export interface FoodItem {
   brand: { id: number; name: string };
   variants: FoodVariant[];
   leiPer100g: number | null;
-  tier: 'budget' | 'mid' | 'premium' | null;
+  tier: 'budget' | 'mid' | 'expensive' | null;
+}
+
+export interface FoodDetailIngredient {
+  position: number;
+  percentage: number | null;
+  evaluation: 'GOOD' | 'OK' | 'BAD' | 'DANGEROUS' | 'NEUTRAL' | null;
+  evaluation_note: string | null;
+  ingredient: { id: number; name: string };
+}
+
+export interface FoodDetail {
+  id: number;
+  name: string;
+  type: FoodType;
+  score: number | null;
+  score_breakdown: any | null;
+  kcal_per_100g: number | null;
+  ingredients_raw: string | null;
+  added_by_user_id: string | null;
+  brand: { id: number; name: string };
+  variants: { id: number; size_g: number; price: number; image_url: string | null }[];
+  tags: { tag: { id: number; name: string } }[];
+  ingredients: FoodDetailIngredient[];
+  leiPer100g: number | null;
+  tier: 'budget' | 'mid' | 'expensive' | null;
 }
