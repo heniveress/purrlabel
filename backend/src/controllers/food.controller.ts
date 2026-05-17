@@ -237,3 +237,181 @@ export const getFoods = async (
     next(err);
   }
 };
+
+export const getFoodById = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const id = Number(req.params.id);
+
+    const food = await prisma.food.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        score: true,
+        score_breakdown: true,
+        kcal_per_100g: true,
+        ingredients_raw: true,
+        created_at: true,
+        added_by_user_id: true,
+        brand: { select: { id: true, name: true } },
+        variants: {
+          select: { id: true, size_g: true, price: true, image_url: true },
+        },
+        tags: { select: { tag: { select: { id: true, name: true } } } },
+        ingredients: {
+          orderBy: { position: 'asc' },
+          select: {
+            position: true,
+            percentage: true,
+            evaluation: true,
+            evaluation_note: true,
+            ingredient: { select: { id: true, name: true } },
+          },
+        },
+      },
+    });
+
+    if (!food) {
+      res.status(404).json({ error: 'Food not found' });
+      return;
+    }
+
+    const cheapestVariant = [...food.variants].sort(
+      (a, b) => Number(a.price) / a.size_g - Number(b.price) / b.size_g,
+    )[0];
+
+    const leiPer100g = cheapestVariant
+      ? (Number(cheapestVariant.price) / cheapestVariant.size_g) * 100
+      : null;
+
+    const tier =
+      leiPer100g === null
+        ? null
+        : leiPer100g < 3
+          ? 'budget'
+          : leiPer100g < 6
+            ? 'mid'
+            : 'expensive';
+
+    res.json({
+      ...food,
+      leiPer100g: leiPer100g ? Number(leiPer100g.toFixed(2)) : null,
+      tier,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateFood = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const id = Number(req.params.id);
+    const userId = req.userId;
+    const {
+      foodName,
+      brandName,
+      foodType,
+      kcalPer100g,
+      sizeG,
+      price,
+      ingredientsRaw,
+    } = req.body;
+    const imageUrl: string | undefined = req.file?.path;
+
+    const existing = await prisma.food.findUnique({
+      where: { id },
+      select: { added_by_user_id: true },
+    });
+
+    if (!existing) {
+      res.status(404).json({ error: 'Food not found' });
+      return;
+    }
+
+    if (existing.added_by_user_id !== userId) {
+      res.status(403).json({ error: 'Not allowed' });
+      return;
+    }
+
+    const brand = brandName
+      ? await prisma.brand.upsert({
+          where: { name: brandName },
+          update: {},
+          create: { name: brandName },
+        })
+      : null;
+
+    const food = await prisma.food.update({
+      where: { id },
+      data: {
+        ...(foodName ? { name: foodName } : {}),
+        ...(brand ? { brand_id: brand.id } : {}),
+        ...(foodType ? { type: foodType } : {}),
+        ...(kcalPer100g !== undefined
+          ? { kcal_per_100g: Number(kcalPer100g) }
+          : {}),
+        ...(ingredientsRaw !== undefined
+          ? { ingredients_raw: ingredientsRaw || null }
+          : {}),
+      },
+    });
+
+    const sizeGNum = sizeG ? Number(sizeG) : undefined;
+    const priceNum = price ? Number(price) : undefined;
+    if (sizeGNum || priceNum || imageUrl) {
+      await prisma.foodVariant.updateMany({
+        where: { food_id: id },
+        data: {
+          ...(sizeGNum ? { size_g: sizeGNum } : {}),
+          ...(priceNum ? { price: priceNum } : {}),
+          ...(imageUrl ? { image_url: imageUrl } : {}),
+        },
+      });
+    }
+
+    res.json({ foodId: food.id });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteFood = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const id = Number(req.params.id);
+    const userId = req.userId;
+
+    const existing = await prisma.food.findUnique({
+      where: { id },
+      select: { added_by_user_id: true },
+    });
+
+    if (!existing) {
+      res.status(404).json({ error: 'Food not found' });
+      return;
+    }
+
+    if (existing.added_by_user_id !== userId) {
+      res.status(403).json({ error: 'Not allowed' });
+      return;
+    }
+
+    await prisma.food.delete({ where: { id } });
+
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+};

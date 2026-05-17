@@ -33,13 +33,17 @@ export const createFoodManual = async (
   try {
     const userId = req.userId;
     const body = req.body as CreateFoodManualBody;
+    const imageUrl: string | null = req.file?.path ?? null;
+
+    const sizeG = Number(body.sizeG);
+    const price = Number(body.price);
 
     if (
       !body.brandName ||
       !body.foodName ||
       !body.foodType ||
-      !body.sizeG ||
-      !body.price
+      !sizeG ||
+      !price
     ) {
       res.status(400).json({
         error:
@@ -47,6 +51,8 @@ export const createFoodManual = async (
       });
       return;
     }
+
+    const kcalPer100g = body.kcalPer100g ? Number(body.kcalPer100g) : null;
 
     const brand = await prisma.brand.upsert({
       where: { name: body.brandName },
@@ -56,12 +62,12 @@ export const createFoodManual = async (
 
     const food = await prisma.food.upsert({
       where: { name_brand_id: { name: body.foodName, brand_id: brand.id } },
-      update: { kcal_per_100g: body.kcalPer100g ?? undefined },
+      update: { kcal_per_100g: kcalPer100g ?? undefined },
       create: {
         name: body.foodName,
         brand_id: brand.id,
         type: body.foodType,
-        kcal_per_100g: body.kcalPer100g ?? null,
+        kcal_per_100g: kcalPer100g,
         added_by_user_id: userId,
       },
     });
@@ -70,16 +76,16 @@ export const createFoodManual = async (
       where: {
         food_id_size_g_price: {
           food_id: food.id,
-          size_g: body.sizeG,
-          price: body.price,
+          size_g: sizeG,
+          price: price,
         },
       },
-      update: { image_url: body.imageUrl ?? undefined },
+      update: { image_url: imageUrl ?? undefined },
       create: {
         food_id: food.id,
-        size_g: body.sizeG,
-        price: body.price,
-        image_url: body.imageUrl ?? null,
+        size_g: sizeG,
+        price: price,
+        image_url: imageUrl,
       },
     });
 
