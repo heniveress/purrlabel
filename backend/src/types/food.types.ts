@@ -23,3 +23,13 @@ export interface FoodIngredientInput {
   evaluation?: IngredientEvaluation;
   evaluationNote?: string;
 }
+
+export type CreateFoodManualBody = {
+  brandName: string;
+  foodName: string;
+  foodType: FoodType;
+  sizeG: number;
+  price: number;
+  kcalPer100g?: number;
+  imageUrl?: string;
+};

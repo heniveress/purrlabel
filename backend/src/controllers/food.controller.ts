@@ -17,20 +17,13 @@ export const createFood = async (
       !body.brandName ||
       !body.foodName ||
       !body.foodType ||
-      !body.ingredientsRaw ||
-      !body.ingredients ||
       !body.sizeG ||
       !body.price
     ) {
       res.status(400).json({
         error:
-          'Missing required fields: brandName, foodName, foodType, ingredientsRaw, ingredients, sizeG, price',
+          'Missing required fields: brandName, foodName, foodType, sizeG, price',
       });
-      return;
-    }
-
-    if (!Array.isArray(body.ingredients) || body.ingredients.length === 0) {
-      res.status(400).json({ error: 'ingredients must be a non-empty array' });
       return;
     }
 
@@ -58,7 +51,7 @@ export const createFood = async (
           name: body.foodName,
           brand_id: brand.id,
           type: body.foodType,
-          ingredients_raw: body.ingredientsRaw,
+          ingredients_raw: body.ingredientsRaw ?? null,
           score: body.score ?? null,
           score_breakdown: body.scoreBreakdown ?? Prisma.JsonNull,
           kcal_per_100g: body.kcalPer100g ?? null,
@@ -85,35 +78,37 @@ export const createFood = async (
         },
       });
 
-      for (const ing of body.ingredients) {
-        const ingredient = await tx.ingredient.upsert({
-          where: { name: ing.name },
-          update: {},
-          create: { name: ing.name },
-        });
+      if (body.ingredients && body.ingredients.length > 0) {
+        for (const ing of body.ingredients) {
+          const ingredient = await tx.ingredient.upsert({
+            where: { name: ing.name },
+            update: {},
+            create: { name: ing.name },
+          });
 
-        await tx.foodIngredient.upsert({
-          where: {
-            food_id_ingredient_id: {
+          await tx.foodIngredient.upsert({
+            where: {
+              food_id_ingredient_id: {
+                food_id: food.id,
+                ingredient_id: ingredient.id,
+              },
+            },
+            update: {
+              position: ing.position,
+              percentage: ing.percentage ?? null,
+              evaluation: ing.evaluation ?? null,
+              evaluation_note: ing.evaluationNote ?? null,
+            },
+            create: {
               food_id: food.id,
               ingredient_id: ingredient.id,
+              position: ing.position,
+              percentage: ing.percentage ?? null,
+              evaluation: ing.evaluation ?? null,
+              evaluation_note: ing.evaluationNote ?? null,
             },
-          },
-          update: {
-            position: ing.position,
-            percentage: ing.percentage ?? null,
-            evaluation: ing.evaluation ?? null,
-            evaluation_note: ing.evaluationNote ?? null,
-          },
-          create: {
-            food_id: food.id,
-            ingredient_id: ingredient.id,
-            position: ing.position,
-            percentage: ing.percentage ?? null,
-            evaluation: ing.evaluation ?? null,
-            evaluation_note: ing.evaluationNote ?? null,
-          },
-        });
+          });
+        }
       }
 
       if (body.tags && body.tags.length > 0) {
@@ -153,28 +148,6 @@ export const createFood = async (
     });
 
     res.status(201).json(result);
-  } catch (err) {
-    next(err);
-  }
-};
-
-export const getBrands = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const search = (req.query.search as string | undefined)?.trim();
-
-    const brands = await prisma.brand.findMany({
-      where: search
-        ? { name: { contains: search, mode: 'insensitive' } }
-        : undefined,
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true },
-    });
-
-    res.json(brands);
   } catch (err) {
     next(err);
   }
@@ -231,7 +204,32 @@ export const getFoods = async (
       orderBy: { created_at: 'desc' },
     });
 
-    res.json(foods);
+    const foodsWithTier = foods.map((food) => {
+      const cheapestVariant = [...food.variants].sort(
+        (a, b) => Number(a.price) / a.size_g - Number(b.price) / b.size_g,
+      )[0];
+
+      const leiPer100g = cheapestVariant
+        ? (Number(cheapestVariant.price) / cheapestVariant.size_g) * 100
+        : null;
+
+      const tier =
+        leiPer100g === null
+          ? null
+          : leiPer100g < 3
+            ? 'budget'
+            : leiPer100g < 6
+              ? 'mid'
+              : 'premium';
+
+      return {
+        ...food,
+        leiPer100g: leiPer100g ? Number(leiPer100g.toFixed(2)) : null,
+        tier,
+      };
+    });
+
+    res.json(foodsWithTier);
   } catch (err) {
     next(err);
   }

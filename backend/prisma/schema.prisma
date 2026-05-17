@@ -80,7 +80,7 @@ model Food {
   name             String
   brand_id         Int
   type             FoodType
-  ingredients_raw  String
+  ingredients_raw  String?
   score            Decimal?
   score_breakdown  Json?
   ingredients_hash String?
