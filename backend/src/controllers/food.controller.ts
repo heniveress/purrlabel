@@ -201,7 +201,10 @@ export const getFoods = async (
           },
         },
       },
-      orderBy: { created_at: 'desc' },
+      orderBy: [
+        { score: { sort: 'desc', nulls: 'last' } },
+        { created_at: 'desc' },
+      ],
     });
 
     const foodsWithTier = foods.map((food) => {
@@ -220,7 +223,7 @@ export const getFoods = async (
             ? 'budget'
             : leiPer100g < 6
               ? 'mid'
-              : 'premium';
+              : 'expensive';
 
       return {
         ...food,

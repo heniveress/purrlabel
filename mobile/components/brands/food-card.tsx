@@ -56,8 +56,8 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
       ) : (
         <View
           style={{
-            width: 48,
-            height: 48,
+            width: 128,
+            height: 128,
             borderRadius: 10,
             backgroundColor: Colors.surfaceContainerHigh,
             alignItems: 'center',
@@ -89,18 +89,28 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
         </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-          {item.leiPer100g !== null && (
+          {item.score !== null && (
             <Text
               style={{
                 ...badgeBase,
-                backgroundColor: Colors.secondaryContainer,
-                color: Colors.onSecondaryContainer,
+                backgroundColor:
+                  item.score >= 7
+                    ? Colors.primaryContainer
+                    : item.score >= 4
+                      ? Colors.secondaryContainer
+                      : Colors.tertiaryContainer,
+                color:
+                  item.score >= 7
+                    ? Colors.onPrimaryContainer
+                    : item.score >= 4
+                      ? Colors.onSecondaryContainer
+                      : Colors.onTertiaryContainer,
               }}
             >
-              {item.leiPer100g.toFixed(2)} lei/100g
+              {item.score}/10
             </Text>
           )}
-          {/* {item.tier !== null && (
+          {item.leiPer100g !== null && (
             <Text
               style={{
                 ...badgeBase,
@@ -108,9 +118,9 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
                 color: Colors.onSurfaceVariant,
               }}
             >
-              {item.tier.toUpperCase()}
+              {item.leiPer100g.toFixed(2)} lei/100g
             </Text>
-          )} */}
+          )}
           <Text
             style={{
               ...badgeBase,

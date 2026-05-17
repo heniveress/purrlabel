@@ -8,14 +8,14 @@ export const FOOD_TYPES = [
 
 export type FoodType = (typeof FOOD_TYPES)[number]['value'];
 
-export type TierFilter = 'all' | 'budget' | 'mid' | 'premium';
+export type TierFilter = 'all' | 'budget' | 'mid' | 'expensive';
 export type TypeFilter = 'all' | 'wet' | 'dry';
 
 export const TIER_CHIPS: { label: string; value: TierFilter }[] = [
   { label: 'All', value: 'all' },
   { label: 'Budget', value: 'budget' },
   { label: 'Mid', value: 'mid' },
-  { label: 'Premium', value: 'premium' },
+  { label: 'Expensive', value: 'expensive' },
 ];
 
 export const TYPE_CHIPS: { label: string; value: TypeFilter }[] = [
