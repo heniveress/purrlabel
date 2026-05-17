@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
@@ -19,9 +19,8 @@ import api from '@/services/api';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { useCatStore } from '@/store/cat.store';
-import { FOOD_TYPES, FoodType } from '@/types/food';
-
-const FOOD_TYPE_VALUES = FOOD_TYPES.map((ft) => ft.value) as [FoodType, ...FoodType[]];
+import { useScanPrefillStore } from '@/store/scan-prefill.store';
+import { FOOD_TYPE_VALUES, FOOD_TYPES } from '@/types/food';
 
 const confirmSchema = z.object({
   foodType: z.enum(FOOD_TYPE_VALUES, { message: 'Please select a food type.' }),
@@ -72,6 +71,21 @@ export default function ConfirmScreen() {
       kcalPer100g: '',
     },
   });
+
+  const prefill = useScanPrefillStore((s) => s.prefill);
+  const clearPrefill = useScanPrefillStore((s) => s.clearPrefill);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setValue('brand', prefill.brand);
+    setValue('foodName', prefill.foodName);
+    setValue('foodType', prefill.foodType);
+    setValue('weightGrams', prefill.weightGrams);
+    setValue('weightUnit', prefill.weightUnit);
+    setValue('price', prefill.price);
+    setValue('kcalPer100g', prefill.kcalPer100g);
+    clearPrefill();
+  }, []);
 
   const fetchBrands = async (search?: string) => {
     try {
