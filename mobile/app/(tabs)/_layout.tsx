@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import React from 'react';
 
 import { HapticTab } from '@/components/haptic-tab';
@@ -9,6 +9,7 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
   const colorScheme = useColorScheme();
+  const router = useRouter();
 
   return (
     <Tabs
@@ -17,7 +18,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarButton: HapticTab,
         tabBarStyle: {
-          backgroundColor: colorScheme === 'dark' ? '#2a2520' : '#FFFEF5',
+          backgroundColor: Colors.surfaceContainerLowest,
           borderTopColor: 'rgba(69,60,52,0.1)',
           height: 70,
         },
@@ -41,7 +42,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="scan"
         options={{
-          tabBarButton: (props) => <ScanTabButton {...props} />,
+          tabBarButton: () => <ScanTabButton onPress={() => router.push('/scan/camera' as any)} />,
         }}
       />
       <Tabs.Screen
@@ -54,6 +55,18 @@ export default function TabLayout() {
         name="my-cats"
         options={{
           tabBarIcon: ({ color }) => <IconSymbol size={28} name="pawprint.fill" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="result"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="scan-detail"
+        options={{
+          href: null,
         }}
       />
     </Tabs>

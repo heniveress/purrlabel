@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, FlatList, Modal as RNModal } from 'react-native';
-import { Text, IconButton, Button, ActivityIndicator } from 'react-native-paper';
+import { View, FlatList, Modal as RNModal, Pressable } from 'react-native';
+import { Text, Button, ActivityIndicator } from 'react-native-paper';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
@@ -58,13 +59,19 @@ export default function MyCatsScreen() {
       <ScreenHeader
         title="My Cats"
         right={
-          <IconButton
-            icon="plus-circle-outline"
-            iconColor={Colors.surface}
-            size={24}
+          <Pressable
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: 'rgba(255,254,238,0.12)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
             onPress={() => router.push('/add-cat')}
-            style={{ margin: 0 }}
-          />
+          >
+            <MaterialIcons name="add" size={22} color={`${Colors.surface}CC`} />
+          </Pressable>
         }
       />
 
