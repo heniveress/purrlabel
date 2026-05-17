@@ -1,9 +1,7 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
-import { useRef, useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -14,171 +12,120 @@ import { Fonts, FontSizes } from '@/constants/fonts';
 export default function CameraScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [permission, requestPermission] = useCameraPermissions();
-  const cameraRef = useRef<CameraView>(null);
-  const capturing = useRef(false);
-  const [isCapturing, setIsCapturing] = useState(false);
-  const [flash, setFlash] = useState<'off' | 'on'>('off');
+  const [busy, setBusy] = useState(false);
 
-  const handleCapture = useCallback(async () => {
-    if (capturing.current || !cameraRef.current) return;
-    capturing.current = true;
-    setIsCapturing(true);
+  const launch = async (fromCamera: boolean) => {
+    if (busy) return;
+    setBusy(true);
     try {
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.8, base64: false });
-      const manipRef = await ImageManipulator.manipulate(photo!.uri).renderAsync();
-      const normalized = await manipRef.saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
-      manipRef.release();
-      router.push({ pathname: '/scan/edit', params: { imageUri: normalized.uri } } as any);
-    } finally {
-      capturing.current = false;
-      setIsCapturing(false);
-    }
-  }, [router]);
+      let result: ImagePicker.ImagePickerResult;
 
-  const handleGalleryPick = async () => {
-    if (capturing.current) return;
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission required', 'Gallery access is needed to pick a photo.');
-      return;
-    }
-    capturing.current = true;
-    setIsCapturing(true);
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.8,
-      });
+      if (fromCamera) {
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert(
+            'Camera permission required',
+            'Camera access is needed to scan ingredients.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            ]
+          );
+          return;
+        }
+        result = await ImagePicker.launchCameraAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          quality: 0.85,
+        });
+      } else {
+        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission required', 'Gallery access is needed to pick a photo.');
+          return;
+        }
+        result = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsEditing: true,
+          quality: 0.85,
+        });
+      }
+
       if (result.canceled) return;
-      const manipRef = await ImageManipulator.manipulate(result.assets[0].uri).renderAsync();
-      const normalized = await manipRef.saveAsync({ compress: 0.9, format: SaveFormat.JPEG });
-      manipRef.release();
-      router.push({ pathname: '/scan/edit', params: { imageUri: normalized.uri } } as any);
+      router.push({ pathname: '/scan/edit', params: { imageUri: result.assets[0].uri } } as any);
     } finally {
-      capturing.current = false;
-      setIsCapturing(false);
+      setBusy(false);
     }
   };
 
-  if (!permission) return <View style={{ flex: 1, backgroundColor: '#000' }} />;
-
-  if (!permission.granted) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: '#000',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 16,
-          paddingHorizontal: 32,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: FontSizes.action,
-            ...Fonts.regular,
-            color: Colors.surface,
-            textAlign: 'center',
-          }}
-        >
-          Camera access is required to scan ingredients.
-        </Text>
-        <Pressable
-          onPress={permission.canAskAgain ? requestPermission : () => Linking.openSettings()}
-          style={{
-            backgroundColor: Colors.primary,
-            paddingHorizontal: 24,
-            paddingVertical: 12,
-            borderRadius: 24,
-          }}
-        >
-          <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: Colors.onPrimary }}>
-            {permission.canAskAgain ? 'Grant Permission' : 'Open Settings'}
-          </Text>
-        </Pressable>
-      </View>
-    );
-  }
-
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <CameraView
-        ref={cameraRef}
-        style={{ flex: 1 }}
-        facing="back"
-        enableTorch={flash === 'on'}
-        zoom={0}
-      />
-
-      <View
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: '#000',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 32,
+        paddingHorizontal: 32,
+        paddingBottom: insets.bottom + 16,
+      }}
+    >
+      <Text
         style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          paddingBottom: insets.bottom + 16,
-          paddingTop: 20,
-          paddingHorizontal: 48,
-          backgroundColor: 'rgba(0,0,0,0.55)',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
+          fontSize: FontSizes.action,
+          ...Fonts.regular,
+          color: Colors.surface,
+          textAlign: 'center',
         }}
       >
-        <Pressable
-          onPress={handleGalleryPick}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: 'rgba(255,255,255,0.15)',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <MaterialIcons name="photo-library" size={22} color="#fff" />
-        </Pressable>
+        Position the ingredient list in frame, then crop to include only the label.
+      </Text>
 
-        <Pressable
-          onPress={handleCapture}
-          disabled={isCapturing}
-          style={{
-            width: 72,
-            height: 72,
-            borderRadius: 36,
-            backgroundColor: isCapturing ? `${Colors.primary}99` : Colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-            shadowColor: Colors.primary,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.5,
-            shadowRadius: 10,
-            elevation: 8,
-          }}
-        >
-          {isCapturing ? (
-            <ActivityIndicator color={Colors.onPrimary} size="small" />
-          ) : (
-            <MaterialIcons name="camera-alt" size={32} color={Colors.onPrimary} />
-          )}
-        </Pressable>
+      {busy ? (
+        <ActivityIndicator color={Colors.primary} size="large" />
+      ) : (
+        <View style={{ gap: 16, width: '100%', alignItems: 'center' }}>
+          <Pressable
+            onPress={() => launch(true)}
+            style={{
+              backgroundColor: Colors.primary,
+              paddingHorizontal: 32,
+              paddingVertical: 16,
+              borderRadius: 32,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              width: '80%',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="camera-alt" size={24} color={Colors.onPrimary} />
+            <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: Colors.onPrimary }}>
+              Take Photo
+            </Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: flash === 'on' ? 'rgba(246,202,119,0.3)' : 'rgba(255,255,255,0.15)',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <MaterialIcons name={flash === 'on' ? 'flash-on' : 'flash-off'} size={22} color="#fff" />
-        </Pressable>
-      </View>
+          <Pressable
+            onPress={() => launch(false)}
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.15)',
+              paddingHorizontal: 32,
+              paddingVertical: 16,
+              borderRadius: 32,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              width: '80%',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="photo-library" size={24} color="#fff" />
+            <Text style={{ fontSize: FontSizes.action, ...Fonts.bold, color: '#fff' }}>
+              Choose from Gallery
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
