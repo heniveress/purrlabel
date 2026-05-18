@@ -10,8 +10,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { AuthTabSwitcher } from '@/components/auth/auth-tab-switcher';
 import { LoginForm } from '@/components/auth/login-form';
 import { RegisterForm } from '@/components/auth/register-form';
-
-type Tab = 'login' | 'register';
+import { Tab } from '@/types/auth';
 
 export default function AuthScreen() {
   const { tab } = useLocalSearchParams<{ tab?: string }>();

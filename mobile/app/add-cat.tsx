@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 
 import { useCatStore } from '@/store/cat.store';
-import { CatGender, ActivityLevel } from '@/types/cat';
+import { CatGender, ActivityLevel, CAT_GENDERS, ACTIVITY_LEVELS } from '@/types/cat';
 import { Colors } from '@/constants/theme';
 import { BCS_COLORS, BCS_LABELS } from '@/constants/bcs';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -40,11 +40,16 @@ const addCatSchema = z.object({
   weight_kg: z
     .string()
     .refine((v) => !isNaN(Number(v)) && Number(v) > 0, 'Must be a positive number'),
-  gender: z.enum(['MALE', 'FEMALE'], { message: 'Gender is required' }),
+  gender: z.enum(CAT_GENDERS.map((g) => g.value) as [CatGender, ...CatGender[]], {
+    message: 'Gender is required',
+  }),
   breed: z.string().optional(),
   is_neutered: z.boolean(),
   body_condition_score: z.string().min(1, 'Body condition score is required'),
-  activity_level: z.enum(['LOW', 'MEDIUM', 'HIGH'], { message: 'Activity level is required' }),
+  activity_level: z.enum(
+    ACTIVITY_LEVELS.map((a) => a.value) as [ActivityLevel, ...ActivityLevel[]],
+    { message: 'Activity level is required' }
+  ),
   allergies: z.string().optional(),
   health_notes: z.string().optional(),
 });
@@ -231,10 +236,7 @@ export default function AddCatScreen() {
               <SegmentedButtons
                 value={value}
                 onValueChange={onChange}
-                buttons={[
-                  { value: 'FEMALE', label: '♀ Female' },
-                  { value: 'MALE', label: '♂ Male' },
-                ]}
+                buttons={CAT_GENDERS.map((g) => ({ value: g.value, label: g.label }))}
               />
             )}
           />
@@ -316,11 +318,7 @@ export default function AddCatScreen() {
               <SegmentedButtons
                 value={value}
                 onValueChange={onChange}
-                buttons={[
-                  { value: 'LOW', label: 'Low' },
-                  { value: 'MEDIUM', label: 'Medium' },
-                  { value: 'HIGH', label: 'High' },
-                ]}
+                buttons={ACTIVITY_LEVELS.map((a) => ({ value: a.value, label: a.label }))}
               />
             )}
           />
@@ -458,7 +456,7 @@ export default function AddCatScreen() {
             style={{ marginTop: 8, borderRadius: 14 }}
             contentStyle={{ paddingVertical: 6 }}
           >
-            {isEditing ? 'Save Changes' : 'Add Cat'}
+            {isEditing ? 'Save' : 'Add'}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

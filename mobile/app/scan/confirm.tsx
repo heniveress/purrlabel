@@ -1,5 +1,7 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import {
   ActivityIndicator,
   FlatList,
@@ -11,21 +13,26 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { z } from 'zod';
 
 import api from '@/services/api';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { useCatStore } from '@/store/cat.store';
+import { useScanPrefillStore } from '@/store/scan-prefill.store';
+import { FOOD_TYPE_VALUES, FOOD_TYPES } from '@/types/food';
 
-const FOOD_TYPES = [
-  { value: 'WET_COMPLETE', label: 'Wet – Complete' },
-  { value: 'WET_COMPLEMENTARY', label: 'Wet – Complementary' },
-  { value: 'DRY_COMPLETE', label: 'Dry – Complete' },
-  { value: 'WET_TREAT', label: 'Wet Treat' },
-  { value: 'DRY_TREAT', label: 'Dry Treat' },
-] as const;
+const confirmSchema = z.object({
+  foodType: z.enum(FOOD_TYPE_VALUES, { message: 'Please select a food type.' }),
+  brand: z.string().min(1, 'Please enter the brand name.'),
+  foodName: z.string().min(1, 'Please enter the food name.'),
+  price: z.string().optional(),
+  weightGrams: z.string().optional(),
+  weightUnit: z.enum(['g', 'kg']),
+  kcalPer100g: z.string().optional(),
+});
 
-type FoodType = (typeof FOOD_TYPES)[number]['value'];
+type ConfirmFormValues = z.infer<typeof confirmSchema>;
 
 export default function ConfirmScreen() {
   const router = useRouter();
@@ -41,20 +48,44 @@ export default function ConfirmScreen() {
 
   const [text, setText] = useState(initialText);
   const [isEditing, setIsEditing] = useState(false);
-  const [foodType, setFoodType] = useState<FoodType | null>(null);
-  const [brand, setBrand] = useState('');
-  const [foodName, setFoodName] = useState('');
-  const [price, setPrice] = useState('');
-  const [weightGrams, setWeightGrams] = useState('');
-  const [weightUnit, setWeightUnit] = useState<'g' | 'kg'>('g');
-  const [kcalPer100g, setKcalPer100g] = useState('');
-  const [foodTypeError, setFoodTypeError] = useState(false);
-  const [brandError, setBrandError] = useState(false);
-  const [foodNameError, setFoodNameError] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [brandSuggestions, setBrandSuggestions] = useState<{ id: number; name: string }[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const brandDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm<ConfirmFormValues>({
+    resolver: zodResolver(confirmSchema),
+    defaultValues: {
+      foodType: undefined,
+      brand: '',
+      foodName: '',
+      price: '',
+      weightGrams: '',
+      weightUnit: 'g',
+      kcalPer100g: '',
+    },
+  });
+
+  const prefill = useScanPrefillStore((s) => s.prefill);
+  const clearPrefill = useScanPrefillStore((s) => s.clearPrefill);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setValue('brand', prefill.brand);
+    setValue('foodName', prefill.foodName);
+    setValue('foodType', prefill.foodType);
+    setValue('weightGrams', prefill.weightGrams);
+    setValue('weightUnit', prefill.weightUnit);
+    setValue('price', prefill.price);
+    setValue('kcalPer100g', prefill.kcalPer100g);
+    clearPrefill();
+  }, []);
 
   const fetchBrands = async (search?: string) => {
     try {
@@ -68,77 +99,51 @@ export default function ConfirmScreen() {
     }
   };
 
-  const handleBrandFocus = () => {
-    fetchBrands(brand.trim() || undefined);
-  };
-
-  const handleBrandChange = (v: string) => {
-    setBrand(v);
-    if (v.trim()) setBrandError(false);
-    if (brandDebounceRef.current) clearTimeout(brandDebounceRef.current);
-    brandDebounceRef.current = setTimeout(() => fetchBrands(v.trim() || undefined), 300);
-  };
-
-  const handleBrandSelect = (name: string) => {
-    setBrand(name);
-    setBrandSuggestions([]);
-    setShowSuggestions(false);
-    setBrandError(false);
-  };
+  const watchedFoodName = watch('foodName');
+  const watchedWeightUnit = watch('weightUnit');
 
   const handleTranslate = async () => {
+    const foodName = watchedFoodName;
     if (!foodName.trim() || translating) return;
     setTranslating(true);
     try {
       const { data } = await api.post('/scan/translate', { foodName: foodName.trim() });
-      setFoodName(data.translated);
+      setValue('foodName', data.translated);
     } finally {
       setTranslating(false);
     }
   };
 
-  const handleAnalyze = () => {
-    if (!foodType) {
-      setFoodTypeError(true);
-      scrollRef.current?.scrollTo({ y: foodTypeY.current - 20, animated: true });
-      return;
-    }
-    setFoodTypeError(false);
-
-    if (!brand.trim()) {
-      setBrandError(true);
-      scrollRef.current?.scrollTo({ y: productDetailsY.current - 20, animated: true });
-      return;
-    }
-    setBrandError(false);
-
-    if (!foodName.trim()) {
-      setFoodNameError(true);
-      scrollRef.current?.scrollTo({ y: productDetailsY.current - 20, animated: true });
-      return;
-    }
-    setFoodNameError(false);
-
+  const onSubmit = (values: ConfirmFormValues) => {
     const toTitleCase = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase());
 
     const body: Record<string, unknown> = {
       ocrText: text,
-      foodType,
-      brand: brand.trim(),
-      foodName: toTitleCase(foodName.trim()),
+      foodType: values.foodType,
+      brand: values.brand.trim(),
+      foodName: toTitleCase(values.foodName.trim()),
       ...(activeCatId ? { catId: activeCatId } : {}),
     };
-    if (price) body.price = parseFloat(price);
-    if (weightGrams) {
-      const parsed = parseFloat(weightGrams);
-      body.weightGrams = weightUnit === 'kg' ? Math.round(parsed * 1000) : Math.round(parsed);
+    if (values.price) body.price = parseFloat(values.price);
+    if (values.weightGrams) {
+      const parsed = parseFloat(values.weightGrams);
+      body.weightGrams =
+        values.weightUnit === 'kg' ? Math.round(parsed * 1000) : Math.round(parsed);
     }
-    if (kcalPer100g) body.kcalPer100g = parseInt(kcalPer100g, 10);
+    if (values.kcalPer100g) body.kcalPer100g = parseInt(values.kcalPer100g, 10);
 
     router.push({
       pathname: '/scan/loading',
       params: { scanParams: JSON.stringify(body) },
     } as any);
+  };
+
+  const onInvalid = () => {
+    if (errors.foodType) {
+      scrollRef.current?.scrollTo({ y: foodTypeY.current - 20, animated: true });
+    } else if (errors.brand || errors.foodName) {
+      scrollRef.current?.scrollTo({ y: productDetailsY.current - 20, animated: true });
+    }
   };
 
   return (
@@ -208,39 +213,42 @@ export default function ConfirmScreen() {
             Food type{'  '}
             <Text style={{ color: Colors.error }}>*</Text>
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
-            {FOOD_TYPES.map((ft) => {
-              const selected = foodType === ft.value;
-              return (
-                <Pressable
-                  key={ft.value}
-                  onPress={() => {
-                    setFoodType(ft.value);
-                    setFoodTypeError(false);
-                  }}
-                  style={{
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    borderRadius: 20,
-                    backgroundColor: selected ? Colors.primary : Colors.surfaceContainerHigh,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: FontSizes.caption,
-                      ...Fonts.semiBold,
-                      color: selected ? Colors.onPrimary : Colors.onSurfaceVariant,
-                    }}
-                  >
-                    {ft.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-          {foodTypeError && (
+          <Controller
+            control={control}
+            name="foodType"
+            render={({ field: { onChange, value } }) => (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+                {FOOD_TYPES.map((ft) => {
+                  const selected = value === ft.value;
+                  return (
+                    <Pressable
+                      key={ft.value}
+                      onPress={() => onChange(ft.value)}
+                      style={{
+                        paddingHorizontal: 14,
+                        paddingVertical: 8,
+                        borderRadius: 20,
+                        backgroundColor: selected ? Colors.primary : Colors.surfaceContainerHigh,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: FontSizes.caption,
+                          ...Fonts.semiBold,
+                          color: selected ? Colors.onPrimary : Colors.onSurfaceVariant,
+                        }}
+                      >
+                        {ft.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          />
+          {errors.foodType && (
             <Text style={{ fontSize: FontSizes.label, color: Colors.error, ...Fonts.regular }}>
-              Please select a food type.
+              {errors.foodType.message}
             </Text>
           )}
         </View>
@@ -266,53 +274,78 @@ export default function ConfirmScreen() {
                 Brand name{'  '}
                 <Text style={{ color: Colors.error }}>*</Text>
               </Text>
-              <TextInput
-                value={brand}
-                onFocus={handleBrandFocus}
-                onChangeText={handleBrandChange}
-                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-                placeholderTextColor={Colors.outline}
-                style={{
-                  backgroundColor: Colors.surfaceContainerLow,
-                  borderRadius: 10,
-                  paddingHorizontal: 13,
-                  paddingVertical: 11,
-                  fontSize: FontSizes.input,
-                  ...Fonts.semiBold,
-                  color: Colors.onSurface,
-                }}
-              />
-              {showSuggestions && (
-                <FlatList
-                  data={brandSuggestions}
-                  keyExtractor={(item) => String(item.id)}
-                  keyboardShouldPersistTaps="handled"
-                  scrollEnabled={false}
-                  style={{
-                    backgroundColor: Colors.surfaceContainerLow,
-                    borderRadius: 10,
-                    marginTop: 4,
-                    borderWidth: 1,
-                    borderColor: Colors.outlineVariant,
-                  }}
-                  renderItem={({ item, index }) => (
-                    <Pressable
-                      onPress={() => handleBrandSelect(item.name)}
+              <Controller
+                control={control}
+                name="brand"
+                render={({ field: { onChange, value } }) => (
+                  <>
+                    <TextInput
+                      value={value}
+                      onFocus={() => fetchBrands(value.trim() || undefined)}
+                      onChangeText={(v) => {
+                        onChange(v);
+                        if (brandDebounceRef.current) clearTimeout(brandDebounceRef.current);
+                        brandDebounceRef.current = setTimeout(
+                          () => fetchBrands(v.trim() || undefined),
+                          300
+                        );
+                      }}
+                      onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+                      placeholderTextColor={Colors.outline}
                       style={{
+                        backgroundColor: Colors.surfaceContainerLow,
+                        borderRadius: 10,
                         paddingHorizontal: 13,
                         paddingVertical: 11,
-                        borderTopWidth: index === 0 ? 0 : 1,
-                        borderTopColor: Colors.outlineVariant,
+                        fontSize: FontSizes.input,
+                        ...Fonts.semiBold,
+                        color: Colors.onSurface,
                       }}
-                    >
-                      <Text style={{ fontSize: FontSizes.input, ...Fonts.semiBold, color: Colors.onSurface }}>
-                        {item.name}
-                      </Text>
-                    </Pressable>
-                  )}
-                />
-              )}
-              {brandError && (
+                    />
+                    {showSuggestions && (
+                      <FlatList
+                        data={brandSuggestions}
+                        keyExtractor={(item) => String(item.id)}
+                        keyboardShouldPersistTaps="handled"
+                        scrollEnabled={false}
+                        style={{
+                          backgroundColor: Colors.surfaceContainerLow,
+                          borderRadius: 10,
+                          marginTop: 4,
+                          borderWidth: 1,
+                          borderColor: Colors.outlineVariant,
+                        }}
+                        renderItem={({ item, index }) => (
+                          <Pressable
+                            onPress={() => {
+                              onChange(item.name);
+                              setBrandSuggestions([]);
+                              setShowSuggestions(false);
+                            }}
+                            style={{
+                              paddingHorizontal: 13,
+                              paddingVertical: 11,
+                              borderTopWidth: index === 0 ? 0 : 1,
+                              borderTopColor: Colors.outlineVariant,
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: FontSizes.input,
+                                ...Fonts.semiBold,
+                                color: Colors.onSurface,
+                              }}
+                            >
+                              {item.name}
+                            </Text>
+                          </Pressable>
+                        )}
+                      />
+                    )}
+                  </>
+                )}
+              />
+              {errors.brand && (
                 <Text
                   style={{
                     fontSize: FontSizes.label,
@@ -321,7 +354,7 @@ export default function ConfirmScreen() {
                     marginTop: 4,
                   }}
                 >
-                  Please enter the brand name.
+                  {errors.brand.message}
                 </Text>
               )}
             </View>
@@ -341,7 +374,7 @@ export default function ConfirmScreen() {
                 </Text>
                 <Pressable
                   onPress={handleTranslate}
-                  disabled={!foodName.trim() || translating}
+                  disabled={!watchedFoodName.trim() || translating}
                   style={{ paddingVertical: 2, paddingHorizontal: 4 }}
                 >
                   {translating ? (
@@ -351,7 +384,7 @@ export default function ConfirmScreen() {
                       style={{
                         fontSize: FontSizes.label,
                         ...Fonts.semiBold,
-                        color: foodName.trim() ? Colors.primary : Colors.outline,
+                        color: watchedFoodName.trim() ? Colors.primary : Colors.outline,
                       }}
                     >
                       Translate
@@ -359,25 +392,28 @@ export default function ConfirmScreen() {
                   )}
                 </Pressable>
               </View>
-              <TextInput
-                value={foodName}
-                onChangeText={(v) => {
-                  setFoodName(v);
-                  if (v.trim()) setFoodNameError(false);
-                }}
-                autoCapitalize="words"
-                placeholderTextColor={Colors.outline}
-                style={{
-                  backgroundColor: Colors.surfaceContainerLow,
-                  borderRadius: 10,
-                  paddingHorizontal: 13,
-                  paddingVertical: 11,
-                  fontSize: FontSizes.input,
-                  ...Fonts.semiBold,
-                  color: Colors.onSurface,
-                }}
+              <Controller
+                control={control}
+                name="foodName"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    autoCapitalize="words"
+                    placeholderTextColor={Colors.outline}
+                    style={{
+                      backgroundColor: Colors.surfaceContainerLow,
+                      borderRadius: 10,
+                      paddingHorizontal: 13,
+                      paddingVertical: 11,
+                      fontSize: FontSizes.input,
+                      ...Fonts.semiBold,
+                      color: Colors.onSurface,
+                    }}
+                  />
+                )}
               />
-              {foodNameError && (
+              {errors.foodName && (
                 <Text
                   style={{
                     fontSize: FontSizes.label,
@@ -386,66 +422,92 @@ export default function ConfirmScreen() {
                     marginTop: 4,
                   }}
                 >
-                  Please enter the food name.
+                  {errors.foodName.message}
                 </Text>
               )}
             </View>
 
             <View>
               <Text style={fieldLabel}>Price in lei</Text>
-              <TextInput
-                value={price}
-                onChangeText={setPrice}
-                keyboardType="decimal-pad"
-                placeholderTextColor={Colors.outline}
-                style={inputStyle}
+              <Controller
+                control={control}
+                name="price"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    keyboardType="decimal-pad"
+                    placeholderTextColor={Colors.outline}
+                    style={inputStyle}
+                  />
+                )}
               />
             </View>
 
             <View>
               <Text style={fieldLabel}>Weight</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                <TextInput
-                  value={weightGrams}
-                  onChangeText={setWeightGrams}
-                  keyboardType={weightUnit === 'kg' ? 'decimal-pad' : 'number-pad'}
-                  placeholderTextColor={Colors.outline}
-                  style={[inputStyle, { flex: 1 }]}
+                <Controller
+                  control={control}
+                  name="weightGrams"
+                  render={({ field: { onChange, value } }) => (
+                    <TextInput
+                      value={value}
+                      onChangeText={onChange}
+                      keyboardType={watchedWeightUnit === 'kg' ? 'decimal-pad' : 'number-pad'}
+                      placeholderTextColor={Colors.outline}
+                      style={[inputStyle, { flex: 1 }]}
+                    />
+                  )}
                 />
-                {(['g', 'kg'] as const).map((unit) => (
-                  <Pressable
-                    key={unit}
-                    onPress={() => setWeightUnit(unit)}
-                    style={{
-                      paddingHorizontal: 16,
-                      justifyContent: 'center',
-                      borderRadius: 10,
-                      backgroundColor:
-                        weightUnit === unit ? Colors.primary : Colors.surfaceContainerLow,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: FontSizes.input,
-                        ...Fonts.semiBold,
-                        color: weightUnit === unit ? Colors.onPrimary : Colors.onSurfaceVariant,
-                      }}
-                    >
-                      {unit}
-                    </Text>
-                  </Pressable>
-                ))}
+                <Controller
+                  control={control}
+                  name="weightUnit"
+                  render={({ field: { onChange, value } }) => (
+                    <>
+                      {(['g', 'kg'] as const).map((unit) => (
+                        <Pressable
+                          key={unit}
+                          onPress={() => onChange(unit)}
+                          style={{
+                            paddingHorizontal: 16,
+                            justifyContent: 'center',
+                            borderRadius: 10,
+                            backgroundColor:
+                              value === unit ? Colors.primary : Colors.surfaceContainerLow,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: FontSizes.input,
+                              ...Fonts.semiBold,
+                              color: value === unit ? Colors.onPrimary : Colors.onSurfaceVariant,
+                            }}
+                          >
+                            {unit}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </>
+                  )}
+                />
               </View>
             </View>
 
             <View>
               <Text style={fieldLabel}>kcal per 100g</Text>
-              <TextInput
-                value={kcalPer100g}
-                onChangeText={setKcalPer100g}
-                keyboardType="number-pad"
-                placeholderTextColor={Colors.outline}
-                style={inputStyle}
+              <Controller
+                control={control}
+                name="kcalPer100g"
+                render={({ field: { onChange, value } }) => (
+                  <TextInput
+                    value={value}
+                    onChangeText={onChange}
+                    keyboardType="number-pad"
+                    placeholderTextColor={Colors.outline}
+                    style={inputStyle}
+                  />
+                )}
               />
             </View>
           </View>
@@ -453,7 +515,7 @@ export default function ConfirmScreen() {
 
         <View style={{ marginTop: 'auto', paddingTop: 20 }}>
           <Pressable
-            onPress={handleAnalyze}
+            onPress={handleSubmit(onSubmit, onInvalid)}
             style={{
               backgroundColor: Colors.primary,
               borderRadius: 16,

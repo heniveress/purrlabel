@@ -6,7 +6,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import type { InfoCard, ScanResult } from '@/types/scan';
-import { BADGE_VERDICT, cardStyle, EVAL_TAG, ScoreRing, scoreColor } from '@/utils/scan.utils';
+import { BADGE_VERDICT, ScoreRing, scoreColor } from '@/utils/scan.utils';
+import { cardStyle, EVAL_TAG } from '@/styles/scan.styles';
 
 interface Props {
   data: ScanResult;

@@ -1,5 +1,16 @@
-export type ActivityLevel = 'LOW' | 'MEDIUM' | 'HIGH';
-export type CatGender = 'MALE' | 'FEMALE';
+export const CAT_GENDERS = [
+  { value: 'FEMALE', label: '♀ Female' },
+  { value: 'MALE', label: '♂ Male' },
+] as const;
+
+export const ACTIVITY_LEVELS = [
+  { value: 'LOW', label: 'Low' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'HIGH', label: 'High' },
+] as const;
+
+export type ActivityLevel = (typeof ACTIVITY_LEVELS)[number]['value'];
+export type CatGender = (typeof CAT_GENDERS)[number]['value'];
 
 export interface Cat {
   id: number;

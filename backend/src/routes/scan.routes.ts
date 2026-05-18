@@ -2,12 +2,14 @@ import { Router } from 'express';
 import {
   scanIngredients,
   translateFoodName,
-  getScanHistory,
-  getScanDetail,
   analyzeFood,
-  deleteScan,
 } from '../controllers/scan.controller';
 import { authMiddleware } from '../middleware/auth.middleware';
+import {
+  deleteScan,
+  getScanDetail,
+  getScanHistory,
+} from '../controllers/scanHistory.controller';
 
 const router = Router();
 
