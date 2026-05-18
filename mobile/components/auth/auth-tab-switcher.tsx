@@ -2,8 +2,7 @@ import { Pressable } from 'react-native';
 import { Surface, Text } from 'react-native-paper';
 
 import { Colors } from '@/constants/theme';
-
-type Tab = 'login' | 'register';
+import { Tab } from '@/types/auth';
 
 interface Props {
   activeTab: Tab;

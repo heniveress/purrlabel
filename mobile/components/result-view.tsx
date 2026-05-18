@@ -5,8 +5,8 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
-import type { InfoCard, ScanResult } from '@/types/scan';
-import { BADGE_VERDICT, ScoreRing, scoreColor } from '@/utils/scan.utils';
+import type { ScanResult } from '@/types/scan';
+import { BADGE_VERDICT, ScoreRing, buildInfoCards, scoreColor } from '@/utils/scan.utils';
 import { cardStyle, EVAL_TAG } from '@/styles/scan.styles';
 
 interface Props {
@@ -23,58 +23,7 @@ export default function ResultView({ data, onBack, bottomSlot, headerRight }: Pr
   const verdictColor = scoreColor(data.score);
   const visibleIngredients = showAll ? data.ingredients : data.ingredients.slice(0, 4);
 
-  const infoCards: InfoCard[] = [
-    data.allergyWarning
-      ? {
-          key: 'allergy',
-          icon: '🚨',
-          title: 'Allergy warning',
-          text: data.allergyWarning,
-          bg: Colors.tertiaryContainer,
-          border: Colors.tertiary,
-        }
-      : null,
-    data.ingredientSplittingDetected
-      ? {
-          key: 'splitting',
-          icon: '⚠️',
-          title: 'Ingredient splitting detected',
-          text: 'This product may be splitting ingredients to make meat appear higher on the list. The actual meat content could be lower than it seems.',
-          bg: Colors.secondaryContainer,
-          border: Colors.secondary,
-        }
-      : null,
-    data.longTermWarning
-      ? {
-          key: 'longterm',
-          icon: '⚠️',
-          title: 'Long-term note',
-          text: data.longTermWarning,
-          bg: Colors.secondaryContainer,
-          border: Colors.secondary,
-        }
-      : null,
-    data.feedingGuideline
-      ? {
-          key: 'feeding',
-          icon: '📋',
-          title: 'Feeding guideline',
-          text: data.feedingGuideline,
-          bg: Colors.primaryContainer,
-          border: Colors.primary,
-        }
-      : null,
-    data.priceValueLabel
-      ? {
-          key: 'price',
-          icon: '💰',
-          title: 'Price value',
-          text: data.priceValueLabel,
-          bg: Colors.surfaceContainerHigh,
-          border: Colors.outlineVariant,
-        }
-      : null,
-  ].filter((c): c is InfoCard => c !== null);
+  const infoCards = buildInfoCards(data);
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.surface }}>

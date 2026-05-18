@@ -59,3 +59,20 @@ export function formatGrams(grams: number): string {
 export function hasKcal(kcalPer100g: string | null): boolean {
   return kcalPer100g !== null && !isNaN(parseFloat(kcalPer100g));
 }
+
+export function calcOptimalGrams(targetKcal: number, kcalPer100g: number): number {
+  return Math.round((targetKcal / kcalPer100g) * 100);
+}
+
+export function calcOptimalComboGrams(
+  targetKcal: number,
+  wetKcalPer100g: number,
+  dryKcalPer100g: number
+): { wetGrams: number; dryGrams: number } {
+  const halfKcal = targetKcal / 2;
+  const wetGrams = Math.round((halfKcal / wetKcalPer100g) * 100);
+  const wetActualKcal = Math.round((wetGrams / 100) * wetKcalPer100g);
+  const remaining = Math.max(0, targetKcal - wetActualKcal);
+  const dryGrams = Math.round((remaining / dryKcalPer100g) * 100);
+  return { wetGrams, dryGrams };
+}

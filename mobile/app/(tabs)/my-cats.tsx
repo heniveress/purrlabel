@@ -58,6 +58,7 @@ export default function MyCatsScreen() {
 
       <ScreenHeader
         title="My Cats"
+        subtitle={`${cats.length} cat${cats.length !== 1 ? 's' : ''}`}
         right={
           <Pressable
             style={{
