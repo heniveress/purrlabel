@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Pressable,
@@ -7,6 +7,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native';
 import { Text, ActivityIndicator } from 'react-native-paper';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -23,24 +24,53 @@ interface FoodPickerProps {
   selected: DietVariant | null;
   foodTypeFilter: 'wet' | 'dry';
   onSelect: (variant: DietVariant) => void;
+  // Controlled mode — when provided, no trigger row is rendered
+  visible?: boolean;
+  onClose?: () => void;
 }
 
-export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }: FoodPickerProps) {
+function scoreStyle(score: number | null): { bg: string; text: string } | null {
+  if (score === null) return null;
+  if (score >= 7) return { bg: Colors.primary, text: Colors.onPrimary };
+  if (score >= 5) return { bg: Colors.secondary, text: Colors.onSecondary };
+  return { bg: Colors.tertiary, text: Colors.onTertiary };
+}
+
+export default function FoodPicker({
+  label,
+  selected,
+  foodTypeFilter,
+  onSelect,
+  visible,
+  onClose,
+}: FoodPickerProps) {
   const insets = useSafeAreaInsets();
-  const [modalVisible, setModalVisible] = useState(false);
+  const isControlled = visible !== undefined;
+
+  const [internalVisible, setInternalVisible] = useState(false);
   const [step, setStep] = useState<'food' | 'variant'>('food');
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [search, setSearch] = useState('');
 
-  const apiType = foodTypeFilter === 'wet' ? 'WET_COMPLETE' : 'DRY_COMPLETE';
+  const modalVisible = isControlled ? (visible ?? false) : internalVisible;
+  const close = useCallback(() => {
+    if (isControlled) {
+      onClose?.();
+    } else {
+      setInternalVisible(false);
+    }
+  }, [isControlled, onClose]);
 
-  const openSheet = useCallback(() => {
+  const apiType = foodTypeFilter === 'wet' ? 'WET_COMPLETE' : 'DRY_COMPLETE';
+  const accentColor = foodTypeFilter === 'wet' ? Colors.primary : Colors.secondary;
+  const badgeBg = foodTypeFilter === 'wet' ? Colors.primaryContainer : Colors.secondaryContainer;
+
+  const fetchFoods = useCallback(() => {
     setStep('food');
     setSelectedFood(null);
     setSearch('');
-    setModalVisible(true);
     setLoading(true);
     api
       .get<FoodItem[]>('/foods', { params: { type: apiType } })
@@ -48,6 +78,21 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
       .catch(() => setFoods([]))
       .finally(() => setLoading(false));
   }, [apiType]);
+
+  // Uncontrolled: fetch on open
+  const openSheet = useCallback(() => {
+    setInternalVisible(true);
+    fetchFoods();
+  }, [fetchFoods]);
+
+  // Controlled: fetch when visible becomes true
+  useEffect(() => {
+    if (isControlled && visible === true) {
+      fetchFoods();
+    }
+    // isControlled is stable (derived from whether prop was passed); fetchFoods changes only when foodTypeFilter changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   const handleFoodPress = (food: FoodItem) => {
     if (food.kcal_per_100g === null) return;
@@ -69,12 +114,13 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
         id: food.id,
         name: food.name,
         type: food.type,
+        score: food.score,
         kcal_per_100g: food.kcal_per_100g !== null ? String(food.kcal_per_100g) : null,
         brand: food.brand,
       },
     };
     onSelect(dietVariant);
-    setModalVisible(false);
+    close();
   };
 
   const filteredFoods = search.trim()
@@ -89,70 +135,65 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
 
   return (
     <>
-      <Pressable
-        onPress={openSheet}
-        style={{
-          backgroundColor: Colors.surfaceContainerLowest,
-          borderRadius: 14,
-          borderWidth: 1.5,
-          borderColor: selected ? Colors.primary : Colors.outlineVariant,
-          padding: 14,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text
-            style={{
-              ...Fonts.extraBold,
-              fontSize: FontSizes.label,
-              color: Colors.outline,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-            }}
-          >
-            {label}
-          </Text>
-          <Text
-            style={{
-              ...Fonts.semiBold,
-              fontSize: FontSizes.body,
-              color: selected ? Colors.onSurface : Colors.onSurfaceVariant,
-            }}
-            numberOfLines={1}
-          >
-            {selectedLabel}
-          </Text>
-          {selected && (
+      {/* Uncontrolled trigger row */}
+      {!isControlled && (
+        <Pressable
+          onPress={openSheet}
+          style={{
+            backgroundColor: Colors.surfaceContainerLowest,
+            borderRadius: 14,
+            borderWidth: 1.5,
+            borderColor: selected ? Colors.primary : Colors.outlineVariant,
+            padding: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View style={{ flex: 1, gap: 2 }}>
             <Text
               style={{
-                ...Fonts.regular,
-                fontSize: FontSizes.caption,
-                color: Colors.onSurfaceVariant,
+                ...Fonts.extraBold,
+                fontSize: FontSizes.label,
+                color: Colors.outline,
+                textTransform: 'uppercase',
+                letterSpacing: 0.5,
               }}
             >
-              {selected.food.brand.name}
+              {label}
             </Text>
-          )}
-        </View>
-        <MaterialIcons name="chevron-right" size={22} color={Colors.onSurfaceVariant} />
-      </Pressable>
+            <Text
+              style={{
+                ...Fonts.semiBold,
+                fontSize: FontSizes.body,
+                color: selected ? Colors.onSurface : Colors.onSurfaceVariant,
+              }}
+              numberOfLines={1}
+            >
+              {selectedLabel}
+            </Text>
+            {selected && (
+              <Text
+                style={{
+                  ...Fonts.regular,
+                  fontSize: FontSizes.caption,
+                  color: Colors.onSurfaceVariant,
+                }}
+              >
+                {selected.food.brand.name}
+              </Text>
+            )}
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={Colors.onSurfaceVariant} />
+        </Pressable>
+      )}
 
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalVisible(false)}
-      >
+      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={close}>
         <KeyboardAvoidingView
           style={{ flex: 1, justifyContent: 'flex-end' }}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <Pressable
-            style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }}
-            onPress={() => setModalVisible(false)}
-          />
+          <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={close} />
           <View
             style={{
               maxHeight: '72%',
@@ -162,6 +203,7 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
               paddingBottom: insets.bottom + 12,
             }}
           >
+            {/* Header */}
             <View
               style={{
                 flexDirection: 'row',
@@ -177,21 +219,45 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
                   <MaterialIcons name="arrow-back" size={22} color={Colors.onSurface} />
                 </Pressable>
               )}
-              <Text
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    ...Fonts.extraBold,
+                    fontSize: FontSizes.title,
+                    color: Colors.onSurface,
+                  }}
+                >
+                  {step === 'food' ? `Select ${label.toLowerCase()}` : (selectedFood?.name ?? '')}
+                </Text>
+                {step === 'food' && !loading && (
+                  <Text
+                    style={{
+                      ...Fonts.regular,
+                      fontSize: FontSizes.caption,
+                      color: Colors.onSurfaceVariant,
+                    }}
+                  >
+                    {filteredFoods.length} {foodTypeFilter} product
+                    {filteredFoods.length !== 1 ? 's' : ''} in catalogue
+                  </Text>
+                )}
+              </View>
+              <Pressable
+                onPress={close}
                 style={{
-                  ...Fonts.extraBold,
-                  fontSize: FontSizes.title,
-                  color: Colors.onSurface,
-                  flex: 1,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: Colors.surfaceContainerHigh,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               >
-                {step === 'food' ? `Choose ${label.toLowerCase()}` : (selectedFood?.name ?? '')}
-              </Text>
-              <Pressable onPress={() => setModalVisible(false)}>
-                <MaterialIcons name="close" size={22} color={Colors.onSurfaceVariant} />
+                <MaterialIcons name="close" size={18} color={Colors.onSurfaceVariant} />
               </Pressable>
             </View>
 
+            {/* Search bar (food step only) */}
             {step === 'food' && (
               <View
                 style={{
@@ -235,6 +301,23 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
                 ) : (
                   filteredFoods.map((food) => {
                     const hasCalories = food.kcal_per_100g !== null;
+                    const isSelected = selected?.food.id === food.id;
+                    const ss = scoreStyle(food.score);
+                    const tierLabel = food.tier
+                      ? food.tier.charAt(0).toUpperCase() + food.tier.slice(1)
+                      : null;
+                    const minPrice =
+                      food.variants.length > 0
+                        ? Math.min(...food.variants.map((v) => v.price))
+                        : null;
+                    const subtitle = [
+                      food.brand.name,
+                      tierLabel,
+                      minPrice !== null ? `${minPrice.toFixed(2)} lei` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
                     return (
                       <Pressable
                         key={food.id}
@@ -245,11 +328,46 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
                           alignItems: 'center',
                           paddingHorizontal: 18,
                           paddingVertical: 12,
-                          borderBottomWidth: 1,
-                          borderBottomColor: Colors.outlineVariant,
+                          backgroundColor: isSelected
+                            ? foodTypeFilter === 'wet'
+                              ? Colors.primaryContainer
+                              : Colors.secondaryContainer
+                            : 'transparent',
                           opacity: hasCalories ? 1 : 0.5,
+                          gap: 12,
                         }}
                       >
+                        {/* Image or type badge */}
+                        {food.variants[0]?.image_url ? (
+                          <Image
+                            source={{ uri: food.variants[0].image_url }}
+                            style={{ width: 46, height: 46, borderRadius: 12 }}
+                          />
+                        ) : (
+                          <View
+                            style={{
+                              width: 46,
+                              height: 46,
+                              borderRadius: 10,
+                              backgroundColor: badgeBg,
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                            }}
+                          >
+                            <Text
+                              style={{
+                                ...Fonts.extraBold,
+                                fontSize: FontSizes.label,
+                                color: accentColor,
+                                textTransform: 'uppercase',
+                              }}
+                            >
+                              {foodTypeFilter.toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
+
+                        {/* Name + subtitle */}
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text
                             style={{
@@ -257,6 +375,7 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
                               fontSize: FontSizes.body,
                               color: Colors.onSurface,
                             }}
+                            numberOfLines={1}
                           >
                             {food.name}
                           </Text>
@@ -267,30 +386,57 @@ export default function FoodPicker({ label, selected, foodTypeFilter, onSelect }
                               color: Colors.onSurfaceVariant,
                             }}
                           >
-                            {food.brand.name}
+                            {subtitle}
                           </Text>
+                          {!hasCalories && (
+                            <Text
+                              style={{
+                                ...Fonts.regular,
+                                fontSize: 11,
+                                color: Colors.error,
+                              }}
+                            >
+                              ⚠ No kcal — edit in Brands
+                            </Text>
+                          )}
                         </View>
-                        {hasCalories ? (
-                          <Text
-                            style={{
-                              ...Fonts.bold,
-                              fontSize: FontSizes.caption,
-                              color: Colors.primary,
-                            }}
-                          >
-                            {food.kcal_per_100g} kcal/100g
-                          </Text>
-                        ) : (
-                          <Text
-                            style={{
-                              ...Fonts.regular,
-                              fontSize: FontSizes.caption,
-                              color: Colors.outlineVariant,
-                            }}
-                          >
-                            No kcal data
-                          </Text>
-                        )}
+
+                        {/* Score badge + selected label */}
+                        <View style={{ alignItems: 'center', gap: 3, minWidth: 40 }}>
+                          {ss && (
+                            <View
+                              style={{
+                                backgroundColor: ss.bg,
+                                borderRadius: 50,
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  ...Fonts.bold,
+                                  fontSize: FontSizes.label,
+                                  color: ss.text,
+                                }}
+                              >
+                                {food.score}/10
+                              </Text>
+                            </View>
+                          )}
+                          {isSelected && (
+                            <Text
+                              style={{
+                                ...Fonts.bold,
+                                fontSize: 10,
+                                color: accentColor,
+                                textTransform: 'uppercase',
+                                letterSpacing: 0.5,
+                              }}
+                            >
+                              SELECTED
+                            </Text>
+                          )}
+                        </View>
                       </Pressable>
                     );
                   })

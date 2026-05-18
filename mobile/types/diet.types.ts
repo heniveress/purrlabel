@@ -11,6 +11,7 @@ export interface DietVariant {
     id: number;
     name: string;
     type: FoodType;
+    score: number | null;
     kcal_per_100g: string | null;
     brand: { id: number; name: string };
   };
@@ -20,6 +21,7 @@ export interface DietPlan {
   id: number;
   diet_type: DietType;
   wet_grams_override: string | null;
+  dry_grams_override: string | null;
   updated_at: string;
   wet_variant: DietVariant | null;
   dry_variant: DietVariant | null;

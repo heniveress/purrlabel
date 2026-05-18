@@ -29,7 +29,7 @@ export default function DietTypeSelector({ value, onChange }: DietTypeSelectorPr
             style={{
               flex: 1,
               paddingVertical: 10,
-              borderRadius: 12,
+              borderRadius: 50,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: active ? Colors.primary : Colors.surfaceContainerHigh,
@@ -40,6 +40,8 @@ export default function DietTypeSelector({ value, onChange }: DietTypeSelectorPr
                 ...Fonts.bold,
                 fontSize: FontSizes.action,
                 color: active ? Colors.onPrimary : Colors.onSurfaceVariant,
+                textTransform: 'uppercase',
+                letterSpacing: 1,
               }}
             >
               {opt.label}
