@@ -34,6 +34,12 @@ enum IngredientEvaluation {
   NEUTRAL
 }
 
+enum DietType {
+  WET
+  DRY
+  COMBO
+}
+
 model User {
   id            Int      @id @default(autoincrement())
   email         String   @unique
@@ -61,6 +67,7 @@ model Cat {
   activity_level       ActivityLevel
   allergies            String?
   health_notes         String?
+  diet_plan            DietPlan?
   created_at           DateTime      @default(now())
 
   user         User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -108,6 +115,9 @@ model FoodVariant {
 
   food         Food          @relation(fields: [food_id], references: [id], onDelete: Cascade)
   scan_history ScanHistory[]
+
+  diet_plans_wet  DietPlan[] @relation("WetVariant")
+  diet_plans_dry  DietPlan[] @relation("DryVariant")
 
   @@unique([food_id, size_g, price])
 }
@@ -162,4 +172,19 @@ model ScanHistory {
   cat          Cat?         @relation(fields: [cat_id], references: [id], onDelete: SetNull)
   food         Food         @relation(fields: [food_id], references: [id], onDelete: Cascade)
   food_variant FoodVariant? @relation(fields: [food_variant_id], references: [id], onDelete: SetNull)
+}
+
+model DietPlan {
+  id                 Int       @id @default(autoincrement())
+  cat_id             Int       @unique
+  diet_type          DietType  @default(COMBO)
+  wet_variant_id     Int?
+  dry_variant_id     Int?
+  wet_grams_override Decimal?
+  created_at         DateTime  @default(now())
+  updated_at         DateTime  @updatedAt
+
+  cat         Cat          @relation(fields: [cat_id], references: [id], onDelete: Cascade)
+  wet_variant FoodVariant? @relation("WetVariant", fields: [wet_variant_id], references: [id], onDelete: SetNull)
+  dry_variant FoodVariant? @relation("DryVariant", fields: [dry_variant_id], references: [id], onDelete: SetNull)
 }

@@ -6,9 +6,10 @@ import catRoutes from './routes/cat.routes';
 import userRoutes from './routes/user.routes';
 import scanRoutes from './routes/scan.routes';
 import foodRoutes from './routes/food.routes';
+import dietRoutes from './routes/diet.routes';
 
 const app = express();
-const PORT = 3002;
+const PORT = 3000;
 
 app.use(express.json());
 
@@ -21,6 +22,7 @@ app.use('/api/cats', catRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/scan', scanRoutes);
 app.use('/api/foods', foodRoutes);
+app.use('/api/diet-plan', dietRoutes);
 
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);
