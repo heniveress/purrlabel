@@ -181,6 +181,7 @@ model DietPlan {
   wet_variant_id     Int?
   dry_variant_id     Int?
   wet_grams_override Decimal?
+  dry_grams_override Decimal?
   created_at         DateTime  @default(now())
   updated_at         DateTime  @updatedAt
 

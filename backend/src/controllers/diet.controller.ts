@@ -14,6 +14,7 @@ const variantWithFood = {
         id: true,
         name: true,
         type: true,
+        score: true,
         kcal_per_100g: true,
         brand: { select: { id: true, name: true } },
       },
@@ -51,6 +52,7 @@ export const getDietPlan = async (
         id: true,
         diet_type: true,
         wet_grams_override: true,
+        dry_grams_override: true,
         updated_at: true,
         wet_variant: variantWithFood,
         dry_variant: variantWithFood,
@@ -100,10 +102,18 @@ export const upsertDietPlan = async (
 
     const data = {
       diet_type: body.dietType,
-      wet_variant_id: body.wetVariantId ?? null,
-      dry_variant_id: body.dryVariantId ?? null,
-      wet_grams_override:
-        body.dietType === 'COMBO' ? (body.wetGramsOverride ?? null) : null,
+      ...(body.wetVariantId !== undefined
+        ? { wet_variant_id: body.wetVariantId }
+        : {}),
+      ...(body.dryVariantId !== undefined
+        ? { dry_variant_id: body.dryVariantId }
+        : {}),
+      ...(body.wetGramsOverride !== undefined
+        ? { wet_grams_override: body.wetGramsOverride }
+        : {}),
+      ...(body.dryGramsOverride !== undefined
+        ? { dry_grams_override: body.dryGramsOverride }
+        : {}),
     };
 
     const plan = await prisma.dietPlan.upsert({
@@ -114,6 +124,7 @@ export const upsertDietPlan = async (
         id: true,
         diet_type: true,
         wet_grams_override: true,
+        dry_grams_override: true,
         updated_at: true,
         wet_variant: variantWithFood,
         dry_variant: variantWithFood,

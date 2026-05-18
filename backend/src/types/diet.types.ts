@@ -5,4 +5,5 @@ export interface UpsertDietPlanBody {
   wetVariantId?: number;
   dryVariantId?: number;
   wetGramsOverride?: number;
+  dryGramsOverride?: number;
 }
