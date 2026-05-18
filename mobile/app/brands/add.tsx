@@ -70,6 +70,7 @@ export default function AddProductScreen() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [newImageUri, setNewImageUri] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
   const [brandSuggestions, setBrandSuggestions] = useState<{ id: number; name: string }[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const brandDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -78,6 +79,8 @@ export default function AddProductScreen() {
     control,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -111,6 +114,19 @@ export default function AddProductScreen() {
       })
       .catch(() => setLoadingExisting(false));
   }, [foodId]);
+
+  const watchedFoodName = watch('foodName');
+
+  const handleTranslate = async () => {
+    if (!watchedFoodName.trim() || translating) return;
+    setTranslating(true);
+    try {
+      const { data } = await api.post('/scan/translate', { foodName: watchedFoodName.trim() });
+      setValue('foodName', data.translated);
+    } finally {
+      setTranslating(false);
+    }
+  };
 
   const fetchBrands = async (search?: string) => {
     try {
@@ -398,10 +414,38 @@ export default function AddProductScreen() {
               </View>
 
               <View>
-                <Text style={fieldLabel}>
-                  Product name{'  '}
-                  <Text style={{ color: Colors.error }}>*</Text>
-                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: 4,
+                  }}
+                >
+                  <Text style={fieldLabel}>
+                    Food name{'  '}
+                    <Text style={{ color: Colors.error }}>*</Text>
+                  </Text>
+                  <Pressable
+                    onPress={handleTranslate}
+                    disabled={!watchedFoodName.trim() || translating}
+                    style={{ paddingVertical: 2, paddingHorizontal: 4 }}
+                  >
+                    {translating ? (
+                      <ActivityIndicator size="small" color={Colors.primary} />
+                    ) : (
+                      <Text
+                        style={{
+                          fontSize: FontSizes.label,
+                          ...Fonts.semiBold,
+                          color: watchedFoodName.trim() ? Colors.primary : Colors.outline,
+                        }}
+                      >
+                        Translate
+                      </Text>
+                    )}
+                  </Pressable>
+                </View>
                 <Controller
                   control={control}
                   name="foodName"
@@ -597,7 +641,7 @@ export default function AddProductScreen() {
                 <Text
                   style={{ ...Fonts.bold, fontSize: FontSizes.action, color: Colors.onPrimary }}
                 >
-                  {isEditing ? 'Save' : 'Add Product'}
+                  {isEditing ? 'Save' : 'Add'}
                 </Text>
               )}
             </Pressable>

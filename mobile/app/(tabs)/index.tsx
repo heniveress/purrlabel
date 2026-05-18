@@ -87,7 +87,7 @@ export default function HomeScreen() {
             {activeCat ? (
               <Text
                 style={{
-                  fontSize: 12,
+                  fontSize: 16,
                   color: `${Colors.surface}90`,
                   ...Fonts.semiBold,
                   marginTop: 2,

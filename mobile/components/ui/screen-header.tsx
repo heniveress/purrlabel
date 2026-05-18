@@ -4,7 +4,6 @@ import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Colors } from '@/constants/theme';
 
 interface ScreenHeaderProps {
@@ -15,9 +14,7 @@ interface ScreenHeaderProps {
 }
 
 export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps) {
-  const colorScheme = useColorScheme();
   const insets = useSafeAreaInsets();
-  const bg = colorScheme === 'dark' ? Colors.dark.background : Colors.onSurface;
 
   return (
     <>
@@ -27,7 +24,7 @@ export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps
           paddingTop: insets.top + 10,
           paddingHorizontal: 18,
           paddingBottom: 16,
-          backgroundColor: bg,
+          backgroundColor: Colors.onSurface,
         }}
       >
         <View

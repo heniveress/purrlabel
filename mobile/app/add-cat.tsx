@@ -456,7 +456,7 @@ export default function AddCatScreen() {
             style={{ marginTop: 8, borderRadius: 14 }}
             contentStyle={{ paddingVertical: 6 }}
           >
-            {isEditing ? 'Save Changes' : 'Add Cat'}
+            {isEditing ? 'Save' : 'Add'}
           </Button>
         </ScrollView>
       </KeyboardAvoidingView>

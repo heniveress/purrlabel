@@ -35,7 +35,7 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         backgroundColor: Colors.surfaceContainerLowest,
         borderRadius: 16,
         padding: 12,
@@ -69,6 +69,30 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
       )}
 
       <View style={{ flex: 1, marginLeft: 12 }}>
+        {item.score !== null && (
+          <Text
+            style={{
+              ...badgeBase,
+              alignSelf: 'flex-start',
+              marginBottom: 20,
+              backgroundColor:
+                item.score >= 7
+                  ? Colors.primaryContainer
+                  : item.score >= 4
+                    ? Colors.secondaryContainer
+                    : Colors.tertiaryContainer,
+              color:
+                item.score >= 7
+                  ? Colors.onPrimaryContainer
+                  : item.score >= 4
+                    ? Colors.onSecondaryContainer
+                    : Colors.onTertiaryContainer,
+            }}
+          >
+            {item.score}/10
+          </Text>
+        )}
+
         <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: 4 }}>
           <Text
             style={{ ...Fonts.bold, fontSize: FontSizes.body, color: Colors.onSurface }}
@@ -89,27 +113,6 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
         </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-          {item.score !== null && (
-            <Text
-              style={{
-                ...badgeBase,
-                backgroundColor:
-                  item.score >= 7
-                    ? Colors.primaryContainer
-                    : item.score >= 4
-                      ? Colors.secondaryContainer
-                      : Colors.tertiaryContainer,
-                color:
-                  item.score >= 7
-                    ? Colors.onPrimaryContainer
-                    : item.score >= 4
-                      ? Colors.onSecondaryContainer
-                      : Colors.onTertiaryContainer,
-              }}
-            >
-              {item.score}/10
-            </Text>
-          )}
           {item.leiPer100g !== null && (
             <Text
               style={{
