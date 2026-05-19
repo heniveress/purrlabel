@@ -1,5 +1,6 @@
 export interface AuthResponse {
   token: string;
+  refreshToken: string;
 }
 
 export interface UserResponse {
@@ -18,14 +19,16 @@ export interface User {
 
 export interface AuthState {
   token: string | null;
+  refreshToken: string | null;
   user: User | null;
   isLoading: boolean;
   error: string | null;
   init: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
-  setUser: (user: UserResponse) => void;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  setTokens: (token: string, refreshToken: string) => Promise<void>;
+  setUser: (user: UserResponse) => void;
   updateUsername: (username: string) => Promise<void>;
   deleteAccount: () => Promise<void>;
   clearError: () => void;

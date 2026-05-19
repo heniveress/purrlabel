@@ -3,7 +3,7 @@ import { Circle, Svg } from 'react-native-svg';
 
 import { Colors } from '@/constants/theme';
 import { Fonts } from '@/constants/fonts';
-import { ScoreBadge } from '@/types/scan';
+import { InfoCard, ScanResult, ScoreBadge } from '@/types/scan';
 
 export function scoreColor(score: number): string {
   if (score >= 7) return Colors.primary;
@@ -22,6 +22,68 @@ export function relativeDate(isoDate: string): string {
   if (days === 0) return 'Today';
   if (days === 1) return 'Yesterday';
   return `${days} days ago`;
+}
+
+export function scoreStyle(score: number | null): { bg: string; text: string } | null {
+  if (score === null) return null;
+  if (score >= 7) return { bg: Colors.primary, text: Colors.onPrimary };
+  if (score >= 5) return { bg: Colors.secondary, text: Colors.onSecondary };
+  return { bg: Colors.tertiary, text: Colors.onTertiary };
+}
+
+export function buildInfoCards(data: ScanResult): InfoCard[] {
+  return [
+    data.allergyWarning
+      ? {
+          key: 'allergy',
+          icon: '🚨',
+          title: 'Allergy warning',
+          text: data.allergyWarning,
+          bg: Colors.tertiaryContainer,
+          border: Colors.tertiary,
+        }
+      : null,
+    data.ingredientSplittingDetected
+      ? {
+          key: 'splitting',
+          icon: '⚠️',
+          title: 'Ingredient splitting detected',
+          text: 'This product may be splitting ingredients to make meat appear higher on the list. The actual meat content could be lower than it seems.',
+          bg: Colors.secondaryContainer,
+          border: Colors.secondary,
+        }
+      : null,
+    data.longTermWarning
+      ? {
+          key: 'longterm',
+          icon: '⚠️',
+          title: 'Long-term note',
+          text: data.longTermWarning,
+          bg: Colors.secondaryContainer,
+          border: Colors.secondary,
+        }
+      : null,
+    data.feedingGuideline
+      ? {
+          key: 'feeding',
+          icon: '📋',
+          title: 'Feeding guideline',
+          text: data.feedingGuideline,
+          bg: Colors.primaryContainer,
+          border: Colors.primary,
+        }
+      : null,
+    data.priceValueLabel
+      ? {
+          key: 'price',
+          icon: '💰',
+          title: 'Price value',
+          text: data.priceValueLabel,
+          bg: Colors.surfaceContainerHigh,
+          border: Colors.outlineVariant,
+        }
+      : null,
+  ].filter((c): c is InfoCard => c !== null);
 }
 
 export function ScoreRing({

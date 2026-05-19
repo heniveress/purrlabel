@@ -21,7 +21,7 @@ export function ScreenHeader({ title, subtitle, left, right }: ScreenHeaderProps
       <StatusBar style="light" />
       <View
         style={{
-          paddingTop: insets.top + 10,
+          paddingTop: insets.top + 30,
           paddingHorizontal: 18,
           paddingBottom: 16,
           backgroundColor: Colors.onSurface,

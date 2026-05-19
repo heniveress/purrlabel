@@ -6,33 +6,40 @@ import { authService } from '@/services/auth.service';
 import { AuthState, UserResponse } from '@/types/auth';
 
 const TOKEN_KEY = 'auth_token';
+const REFRESH_TOKEN_KEY = 'refresh_token';
 
 export const useAuthStore = create<AuthState>((set) => ({
   token: null,
+  refreshToken: null,
   user: null,
   isLoading: false,
   error: null,
 
-  // At apps start: if token exists, download user data
   init: async () => {
     const token = await SecureStore.getItemAsync(TOKEN_KEY);
-    if (!token) return;
-    set({ token });
+    const refreshToken = await SecureStore.getItemAsync(REFRESH_TOKEN_KEY);
+    if (!token && !refreshToken) return;
+    set({ token: token ?? null, refreshToken: refreshToken ?? null });
     try {
+      // If the access token is expired, the api.ts interceptor will silently
+      // refresh it using the refresh token before this resolves.
       const user = await authService.me();
       set({ user });
     } catch {
+      // Both tokens are invalid — clear everything
       await SecureStore.deleteItemAsync(TOKEN_KEY);
-      set({ token: null });
+      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      set({ token: null, refreshToken: null, user: null });
     }
   },
 
   login: async (email, password) => {
     set({ isLoading: true, error: null });
     try {
-      const { token } = await authService.login(email, password);
+      const { token, refreshToken } = await authService.login(email, password);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
-      set({ token });
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+      set({ token, refreshToken });
       const user = await authService.me();
       set({ user, isLoading: false });
     } catch (err) {
@@ -43,9 +50,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   register: async (username, email, password) => {
     set({ isLoading: true, error: null });
     try {
-      const { token } = await authService.register(username, email, password);
+      const { token, refreshToken } = await authService.register(username, email, password);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
-      set({ token });
+      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+      set({ token, refreshToken });
       const user = await authService.me();
       set({ user, isLoading: false });
     } catch (err) {
@@ -54,8 +62,23 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
+    const { refreshToken } = useAuthStore.getState();
+    // Clear local state first so any subsequent API calls from this
+    // function don't trigger the refresh interceptor in a loop.
     await SecureStore.deleteItemAsync(TOKEN_KEY);
-    set({ token: null, user: null });
+    await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+    set({ token: null, refreshToken: null, user: null });
+    // Tell the server to invalidate the refresh token (best-effort).
+    if (refreshToken) {
+      authService.logout(refreshToken).catch(() => {});
+    }
+  },
+
+  // Called by api.ts interceptor after a silent token refresh succeeds.
+  setTokens: async (token, refreshToken) => {
+    await SecureStore.setItemAsync(TOKEN_KEY, token);
+    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);
+    set({ token, refreshToken });
   },
 
   deleteAccount: async () => {
@@ -63,7 +86,8 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await api.delete('/users/me');
       await SecureStore.deleteItemAsync(TOKEN_KEY);
-      set({ token: null, user: null, isLoading: false });
+      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      set({ token: null, refreshToken: null, user: null, isLoading: false });
     } catch (err: any) {
       set({
         error: err.response?.data?.error ?? err.message ?? 'Failed to delete account.',
@@ -90,7 +114,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  // Setting screen uses it after update
   setUser: (user: UserResponse) => set({ user }),
 
   clearError: () => set({ error: null }),

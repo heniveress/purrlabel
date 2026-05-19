@@ -15,7 +15,12 @@ const router = Router();
 router.get('/brands', authMiddleware, getBrands);
 router.post('/', authMiddleware, createFood);
 router.get('/', authMiddleware, getFoods);
-router.post('/manual', authMiddleware, uploadFoodImage.single('image'), createFoodManual);
+router.post(
+  '/manual',
+  authMiddleware,
+  uploadFoodImage.single('image'),
+  createFoodManual,
+);
 router.get('/:id', authMiddleware, getFoodById);
 router.put('/:id', authMiddleware, uploadFoodImage.single('image'), updateFood);
 router.delete('/:id', authMiddleware, deleteFood);

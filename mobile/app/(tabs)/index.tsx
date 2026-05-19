@@ -1,57 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View, ScrollView, Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 
 import { useAuthStore } from '@/store/auth.store';
-import { useCatStore } from '@/store/cat.store';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { UserModal } from '@/components/home/user-modal';
 import CatAvatarChip from '@/components/home/cat-avatar-chip';
 import CatCard from '@/components/home/cat-card';
 import { ScoreRing, relativeDate } from '@/utils/scan.utils';
-import type { RecentScan } from '@/types/scan';
-import api from '@/services/api';
+import { useHomeScreen } from '@/hooks/use-home-screen';
 
 export default function HomeScreen() {
   const { user } = useAuthStore();
-  const { cats, activeCatId, fetchCats, setActiveCat, getKcal } = useCatStore();
-  const [userModalOpen, setUserModalOpen] = useState(false);
-  const [activeCatKcal, setActiveCatKcal] = useState<number | null>(null);
-  const [recentScans, setRecentScans] = useState<RecentScan[]>([]);
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [userModalOpen, setUserModalOpen] = useState(false);
 
-  useEffect(() => {
-    fetchCats();
-  }, [fetchCats]);
-
-  useEffect(() => {
-    setActiveCatKcal(null);
-    if (activeCatId == null) return;
-    getKcal(activeCatId)
-      .then((r) => setActiveCatKcal(r.daily_kcal))
-      .catch(() => setActiveCatKcal(null));
-  }, [activeCatId, getKcal]);
-
-  useFocusEffect(
-    useCallback(() => {
-      const params = activeCatId ? `?catId=${activeCatId}` : '';
-      api
-        .get(`/scan/history${params}`)
-        .then(({ data }) => setRecentScans(data))
-        .catch(() => {});
-    }, [activeCatId])
-  );
-
-  const activeCat = cats.find((c) => c.id === activeCatId);
-  const activeCatIndex = Math.max(
-    0,
-    cats.findIndex((c) => c.id === activeCatId)
-  );
+  const { cats, activeCatId, setActiveCat, activeCat, activeCatIndex, activeCatKcal, recentScans } =
+    useHomeScreen();
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.surface }}>

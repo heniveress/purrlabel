@@ -1,22 +1,21 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { ActivityIndicator, Button, Divider, Text } from 'react-native-paper';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useAuthStore } from '@/store/auth.store';
-import { FoodDetail } from '@/types/food';
-import api from '@/services/api';
 import { scoreColor, ScoreRing } from '@/utils/scan.utils';
 import { evalTag, scoreBg, typeBadge, typeLabel, verdictForScore } from '@/utils/brand.utils';
 import { badgeBase, cardStyle, circularBtn } from '@/styles/brand.styles';
+import { useProductDetail } from '@/hooks/use-product-detail';
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,44 +23,10 @@ export default function ProductDetailScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuthStore();
 
-  const [food, setFood] = useState<FoodDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [showDelete, setShowDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
-  const fetchFood = useCallback(() => {
-    setLoading(true);
-    setError(false);
-    api
-      .get<FoodDetail>(`/foods/${id}`)
-      .then(({ data }) => {
-        setFood(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setError(true);
-        setLoading(false);
-      });
-  }, [id]);
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchFood();
-    }, [fetchFood])
-  );
-
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      await api.delete(`/foods/${id}`);
-      router.back();
-    } catch {
-      setDeleting(false);
-      setShowDelete(false);
-    }
-  };
+  const { food, loading, error, fetchFood, showDelete, setShowDelete, deleting, handleDelete } =
+    useProductDetail(id);
 
   const backButton = (
     <Pressable style={circularBtn} onPress={() => router.back()}>
