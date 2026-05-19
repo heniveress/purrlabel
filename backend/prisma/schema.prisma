@@ -48,9 +48,10 @@ model User {
   google_id     String?  @unique
   created_at    DateTime @default(now())
 
-  cats         Cat[]
-  foods        Food[]        @relation("AddedBy")
-  scan_history ScanHistory[]
+  cats           Cat[]
+  foods          Food[]         @relation("AddedBy")
+  scan_history   ScanHistory[]
+  refresh_tokens RefreshToken[]
 }
 
 model Cat {
@@ -172,6 +173,16 @@ model ScanHistory {
   cat          Cat?         @relation(fields: [cat_id], references: [id], onDelete: SetNull)
   food         Food         @relation(fields: [food_id], references: [id], onDelete: Cascade)
   food_variant FoodVariant? @relation(fields: [food_variant_id], references: [id], onDelete: SetNull)
+}
+
+model RefreshToken {
+  id         Int      @id @default(autoincrement())
+  token      String   @unique
+  user_id    Int
+  expires_at DateTime
+  created_at DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
 }
 
 model DietPlan {

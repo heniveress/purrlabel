@@ -1,9 +1,28 @@
 import bcrypt from 'bcrypt';
+import { randomBytes } from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
+const ACCESS_TOKEN_EXPIRY = '15m';
+const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+function generateRefreshToken(): string {
+  return randomBytes(40).toString('hex');
+}
+
+async function createRefreshToken(userId: number): Promise<string> {
+  const token = generateRefreshToken();
+  await prisma.refreshToken.create({
+    data: {
+      token,
+      user_id: userId,
+      expires_at: new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS),
+    },
+  });
+  return token;
+}
 
 export const register = async (
   req: Request,
@@ -25,9 +44,11 @@ export const register = async (
     });
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
-      expiresIn: '7d',
+      expiresIn: ACCESS_TOKEN_EXPIRY,
     });
-    res.status(201).json({ token });
+    const refreshToken = await createRefreshToken(user.id);
+
+    res.status(201).json({ token, refreshToken });
   } catch (err) {
     next(err);
   }
@@ -52,10 +73,13 @@ export const login = async (
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
+
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
-      expiresIn: '7d',
+      expiresIn: ACCESS_TOKEN_EXPIRY,
     });
-    res.json({ token });
+    const refreshToken = await createRefreshToken(user.id);
+
+    res.json({ token, refreshToken });
   } catch (err) {
     next(err);
   }
@@ -68,6 +92,63 @@ export const me = async (req: Request, res: Response, next: NextFunction) => {
       select: { id: true, email: true, username: true, created_at: true },
     });
     res.json(user);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const refresh = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { refreshToken } = req.body as { refreshToken: string };
+
+    if (!refreshToken) {
+      res.status(400).json({ error: 'Refresh token required' });
+      return;
+    }
+
+    const record = await prisma.refreshToken.findUnique({
+      where: { token: refreshToken },
+    });
+
+    if (!record || record.expires_at < new Date()) {
+      if (record) {
+        await prisma.refreshToken.delete({ where: { id: record.id } });
+      }
+      res.status(401).json({ error: 'Invalid or expired refresh token' });
+      return;
+    }
+
+    // Rotate: delete old token, issue new one
+    await prisma.refreshToken.delete({ where: { id: record.id } });
+    const newRefreshToken = await createRefreshToken(record.user_id);
+
+    const token = jwt.sign({ userId: record.user_id }, JWT_SECRET, {
+      expiresIn: ACCESS_TOKEN_EXPIRY,
+    });
+
+    res.json({ token, refreshToken: newRefreshToken });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const logout = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { refreshToken } = req.body as { refreshToken: string };
+
+    if (refreshToken) {
+      await prisma.refreshToken.deleteMany({ where: { token: refreshToken } });
+    }
+
+    res.status(204).send();
   } catch (err) {
     next(err);
   }
