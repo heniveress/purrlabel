@@ -257,7 +257,6 @@ export default function CatDetailModal({
             </Card.Content>
           </Card>
 
-          {/* Allergies */}
           <Card style={{ backgroundColor: Colors.surface }}>
             <Card.Content style={{ paddingTop: 14, gap: 8 }}>
               <Text

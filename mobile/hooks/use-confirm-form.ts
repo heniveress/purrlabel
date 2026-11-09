@@ -76,9 +76,7 @@ export function useConfirmForm(initialText: string) {
       });
       setBrandSuggestions(data);
       setShowSuggestions(data.length > 0);
-    } catch {
-      // ignore
-    }
+    } catch {}
   };
 
   const handleTranslate = async () => {

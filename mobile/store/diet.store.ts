@@ -45,9 +45,6 @@ export const useDietStore = create<DietState>((set) => ({
 
   upsertPlan: async (catId, body) => {
     try {
-      // Fire-and-forget: we intentionally do NOT update plan in the store here.
-      // The local UI state (grams, variants) lives on the screen.
-      // plan is only synced from the server on fetchPlan (focus / cat switch).
       await api.put<DietPlan>(`/diet-plan/${catId}`, body);
     } catch (err: any) {
       set({ error: err.response?.data?.error ?? err.message ?? 'Failed to save diet plan.' });

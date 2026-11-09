@@ -60,8 +60,6 @@ export function useFoodPicker({
     fetchFoods();
   }, [fetchFoods]);
 
-  // isControlled is stable (derived from whether prop was passed); fetchFoods changes only when foodTypeFilter changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (isControlled && visible === true) {
       fetchFoods();

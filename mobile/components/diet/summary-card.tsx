@@ -37,9 +37,6 @@ export default function SummaryCard({
 
   const overColors = isOver ? badgeColors(diff) : null;
 
-  // Progress bar: cap each segment so total never exceeds 100%
-  // If on target or under, fill proportionally up to 100%.
-  // If over, still cap at 100% total — no overflow indicator.
   const totalForBar = Math.min(totalKcal, targetKcal);
   const wetPct =
     targetKcal > 0 && safeWet > 0
@@ -62,7 +59,6 @@ export default function SummaryCard({
         borderColor: Colors.outlineVariant,
       }}
     >
-      {/* Header row */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text
           style={{
@@ -118,7 +114,6 @@ export default function SummaryCard({
         )}
       </View>
 
-      {/* Kcal numbers */}
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
         <Text style={{ ...Fonts.black, fontSize: 28, color: Colors.onSurface, lineHeight: 32 }}>
           {Math.round(totalKcal)}
@@ -130,7 +125,6 @@ export default function SummaryCard({
         </Text>
       </View>
 
-      {/* Progress bar, no overflow indicator, fills to 100% when on target */}
       <View
         style={{
           height: 8,
@@ -145,7 +139,6 @@ export default function SummaryCard({
         {emptyPct > 0 && <View style={{ width: `${emptyPct}%` }} />}
       </View>
 
-      {/* Auto-balance button — only when user has manually changed grams  */}
       {showReset && (
         <Pressable
           onPress={onAutoBalance}

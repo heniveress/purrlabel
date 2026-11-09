@@ -26,13 +26,13 @@ export const Fonts = {
 } as const;
 
 export const FontSizes = {
-  label: 12, // was 11 — section labels, tags, field labels
-  caption: 13, // was 12 — notes, captions, secondary text
-  body: 14, // was 13 — body text, list items
-  input: 15, // was 14 — input fields
-  action: 16, // was 15 — buttons, primary actions
-  callout: 17, // was 16 — callouts, medium emphasis
-  title: 18, // was 17 — component titles
-  display: 19, // was 18 — display text
-  header: 21, // was 20 — navigation headers
+  label: 12,
+  caption: 13,
+  body: 14,
+  input: 15,
+  action: 16,
+  callout: 17,
+  title: 18,
+  display: 19,
+  header: 21,
 } as const;

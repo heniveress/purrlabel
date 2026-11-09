@@ -53,7 +53,7 @@ export function useDietPlan(activeCatId: number | null) {
     }, [activeCatId, loadForCat, clearPlan])
   );
 
-  // Sync plan → local state on fresh fetch only
+  // Sync plan -> local state on fresh fetch only
   useEffect(() => {
     if (!plan) {
       setDietType('WET');
@@ -136,15 +136,12 @@ export function useDietPlan(activeCatId: number | null) {
     }
   }, [plan, targetKcal]);
 
-  // Cleanup debounce on unmount
   useEffect(
     () => () => {
       if (debouncedUpsertRef.current) clearTimeout(debouncedUpsertRef.current);
     },
     []
   );
-
-  // ─── derived values ───────────────────────────────────────
 
   const wetKcal = (() => {
     if (dietType === 'WET') {
@@ -179,8 +176,6 @@ export function useDietPlan(activeCatId: number | null) {
     dietType === 'WET' ? wetUserModified : dietType === 'DRY' ? dryUserModified : comboUserModified;
   const showSummary = targetKcal !== null && totalKcal > 0;
 
-  // ─── debounced save ───────────────────────────────────────
-
   const debouncedUpsert = (partial: Partial<UpsertDietPlanBody>) => {
     if (debouncedUpsertRef.current) clearTimeout(debouncedUpsertRef.current);
     debouncedUpsertRef.current = setTimeout(() => {
@@ -188,8 +183,6 @@ export function useDietPlan(activeCatId: number | null) {
       upsertPlan(activeCatId, { dietType, ...partial });
     }, 600);
   };
-
-  // ─── handlers ─────────────────────────────────────────────
 
   const handleDietTypeChange = (type: DietType) => {
     setDietType(type);

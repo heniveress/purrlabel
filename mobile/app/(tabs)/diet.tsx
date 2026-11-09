@@ -140,7 +140,6 @@ export default function DietScreen() {
           <View style={{ padding: 16, gap: 12 }}>
             <DietTypeSelector value={dietType} onChange={handleDietTypeChange} />
 
-            {/* ── WET only ── */}
             {dietType === 'WET' &&
               (wetVariant ? (
                 <PortionCard
@@ -156,7 +155,6 @@ export default function DietScreen() {
                 <EmptySlot type="wet" onPress={() => setPickerOpen('wet')} />
               ))}
 
-            {/* ── DRY only ── */}
             {dietType === 'DRY' &&
               (dryVariant ? (
                 <PortionCard
@@ -172,7 +170,6 @@ export default function DietScreen() {
                 <EmptySlot type="dry" onPress={() => setPickerOpen('dry')} />
               ))}
 
-            {/* ── COMBO ── */}
             {dietType === 'COMBO' &&
               (comboWetVariant ? (
                 <PortionCard
@@ -203,7 +200,6 @@ export default function DietScreen() {
                 <EmptySlot type="dry" onPress={() => setPickerOpen('combo-dry')} />
               ))}
 
-            {/* ── Summary ── */}
             {showSummary && (
               <SummaryCard
                 wetKcal={dietType !== 'DRY' ? wetKcal : null}
@@ -224,7 +220,6 @@ export default function DietScreen() {
         </ScrollView>
       )}
 
-      {/* Pickers */}
       <FoodPicker
         label="Wet food"
         selected={wetVariant}

@@ -14,9 +14,7 @@ export default function ResultScreen() {
   try {
     const raw = Array.isArray(rawResult) ? rawResult[0] : rawResult;
     data = JSON.parse(raw ?? '');
-  } catch {
-    // handled below
-  }
+  } catch {}
 
   if (!data) {
     return (

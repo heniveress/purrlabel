@@ -12,9 +12,9 @@ export function scoreColor(score: number): string {
 }
 
 export const BADGE_VERDICT: Record<ScoreBadge, string> = {
-  Bad: 'Poor Quality ⚠️',
-  OK: 'Decent Choice 👍',
-  Great: 'Excellent Choice! 🎉',
+  Bad: 'Poor Quality',
+  OK: 'Decent Choice',
+  Great: 'Excellent Choice!',
 };
 
 export function relativeDate(isoDate: string): string {
@@ -36,7 +36,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
     data.allergyWarning
       ? {
           key: 'allergy',
-          icon: '🚨',
+          icon: 'alert-octagon-outline',
           title: 'Allergy warning',
           text: data.allergyWarning,
           bg: Colors.tertiaryContainer,
@@ -46,7 +46,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
     data.ingredientSplittingDetected
       ? {
           key: 'splitting',
-          icon: '⚠️',
+          icon: 'alert-outline',
           title: 'Ingredient splitting detected',
           text: 'This product may be splitting ingredients to make meat appear higher on the list. The actual meat content could be lower than it seems.',
           bg: Colors.secondaryContainer,
@@ -56,7 +56,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
     data.longTermWarning
       ? {
           key: 'longterm',
-          icon: '⚠️',
+          icon: 'clock-alert-outline',
           title: 'Long-term note',
           text: data.longTermWarning,
           bg: Colors.secondaryContainer,
@@ -66,7 +66,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
     data.feedingGuideline
       ? {
           key: 'feeding',
-          icon: '📋',
+          icon: 'clipboard-text-outline',
           title: 'Feeding guideline',
           text: data.feedingGuideline,
           bg: Colors.primaryContainer,
@@ -76,7 +76,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
     data.priceValueLabel
       ? {
           key: 'price',
-          icon: '💰',
+          icon: 'cash',
           title: 'Price value',
           text: data.priceValueLabel,
           bg: Colors.surfaceContainerHigh,

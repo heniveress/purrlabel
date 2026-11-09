@@ -122,7 +122,7 @@ export default function PortionCard({
             }}
           >
             <Text style={{ ...Fonts.bold, fontSize: 20, color: accentColor, lineHeight: 22 }}>
-              −
+              -
             </Text>
           </Pressable>
 

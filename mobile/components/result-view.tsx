@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Icon } from 'react-native-paper';
 
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
@@ -238,7 +239,7 @@ export default function ResultView({ data, onBack, bottomSlot, headerRight }: Pr
               alignItems: 'flex-start',
             }}
           >
-            <Text style={{ fontSize: FontSizes.display }}>{card.icon}</Text>
+            <Icon source={card.icon} size={22} color={card.border} />
             <View style={{ flex: 1 }}>
               <Text
                 style={{

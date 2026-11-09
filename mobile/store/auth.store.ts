@@ -21,12 +21,9 @@ export const useAuthStore = create<AuthState>((set) => ({
     if (!token && !refreshToken) return;
     set({ token: token ?? null, refreshToken: refreshToken ?? null });
     try {
-      // If the access token is expired, the api.ts interceptor will silently
-      // refresh it using the refresh token before this resolves.
       const user = await authService.me();
       set({ user });
     } catch {
-      // Both tokens are invalid — clear everything
       await SecureStore.deleteItemAsync(TOKEN_KEY);
       await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
       set({ token: null, refreshToken: null, user: null });
@@ -63,18 +60,14 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     const { refreshToken } = useAuthStore.getState();
-    // Clear local state first so any subsequent API calls from this
-    // function don't trigger the refresh interceptor in a loop.
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
     set({ token: null, refreshToken: null, user: null });
-    // Tell the server to invalidate the refresh token (best-effort).
     if (refreshToken) {
       authService.logout(refreshToken).catch(() => {});
     }
   },
 
-  // Called by api.ts interceptor after a silent token refresh succeeds.
   setTokens: async (token, refreshToken) => {
     await SecureStore.setItemAsync(TOKEN_KEY, token);
     await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, refreshToken);

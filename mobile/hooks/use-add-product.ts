@@ -107,9 +107,7 @@ export function useAddProduct(foodId: number | null) {
       });
       setBrandSuggestions(data);
       setShowSuggestions(data.length > 0);
-    } catch {
-      // ignore
-    }
+    } catch {}
   };
 
   const displayImage = newImageUri ?? existing?.variants[0]?.image_url ?? null;

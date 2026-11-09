@@ -24,7 +24,6 @@ interface FoodPickerProps {
   selected: DietVariant | null;
   foodTypeFilter: 'wet' | 'dry';
   onSelect: (variant: DietVariant) => void;
-  // Controlled mode — when provided, no trigger row is rendered
   visible?: boolean;
   onClose?: () => void;
 }
@@ -60,7 +59,6 @@ export default function FoodPicker({
 
   return (
     <>
-      {/* Uncontrolled trigger row */}
       {!isControlled && (
         <Pressable
           onPress={openSheet}
@@ -128,7 +126,6 @@ export default function FoodPicker({
               paddingBottom: insets.bottom + 12,
             }}
           >
-            {/* Header */}
             <View
               style={{
                 flexDirection: 'row',
@@ -182,7 +179,6 @@ export default function FoodPicker({
               </Pressable>
             </View>
 
-            {/* Search bar (food step only) */}
             {step === 'food' && (
               <View
                 style={{
@@ -262,7 +258,6 @@ export default function FoodPicker({
                           gap: 12,
                         }}
                       >
-                        {/* Image or type badge */}
                         {food.variants[0]?.image_url ? (
                           <Image
                             source={{ uri: food.variants[0].image_url }}
@@ -292,7 +287,6 @@ export default function FoodPicker({
                           </View>
                         )}
 
-                        {/* Name + subtitle */}
                         <View style={{ flex: 1, gap: 2 }}>
                           <Text
                             style={{
@@ -326,7 +320,6 @@ export default function FoodPicker({
                           )}
                         </View>
 
-                        {/* Score badge + selected label */}
                         <View style={{ alignItems: 'center', gap: 3, minWidth: 40 }}>
                           {ss && (
                             <View

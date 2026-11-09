@@ -19,8 +19,6 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Queue of requests that arrived while a token refresh was already in-flight.
-// Each entry holds resolve/reject so we can replay or fail them once refresh settles.
 let isRefreshing = false;
 let failedQueue: { resolve: (token: string) => void; reject: (err: unknown) => void }[] = [];
 
@@ -47,7 +45,6 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    // Another request is already refreshing — queue this one until it settles.
     if (isRefreshing) {
       return new Promise<string>((resolve, reject) => {
         failedQueue.push({ resolve, reject });
@@ -61,8 +58,6 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      // Use a raw axios call so this request bypasses the interceptor and
-      // cannot trigger another refresh cycle.
       const { data } = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
       await useAuthStore.getState().setTokens(data.token, data.refreshToken);
       originalRequest.headers.Authorization = `Bearer ${data.token}`;
@@ -75,7 +70,7 @@ api.interceptors.response.use(
     } finally {
       isRefreshing = false;
     }
-  },
+  }
 );
 
 export default api;
