@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../",
+    "noEmit": true
+  },
+  "ts-node": {
+    "files": true
+  },
+  "include": ["./**/*", "../src/lib/prisma.ts"]
+}
