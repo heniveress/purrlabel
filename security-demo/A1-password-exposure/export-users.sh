@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Exports ONLY the demo accounts' auth columns to a local CSV, to show what
-# read access to the users table hands an attacker. 
+# Exports every row's auth columns to a local CSV, to show what read access
+# to the users table hands an attacker.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,6 +21,6 @@ esac
 
 OUT="users_dump.csv"
 
-psql "$DATABASE_URL" -c "\copy (SELECT id, email, username, password_hash FROM \"User\" WHERE email LIKE '%@demo.purrlabel.test' ORDER BY id) TO '$OUT' CSV HEADER"
+psql "$DATABASE_URL" -c "\copy (SELECT email, password_hash FROM \"User\" ORDER BY email) TO '$OUT' CSV HEADER"
 
-echo "Wrote $(wc -l < "$OUT") line(s) to $OUT (demo accounts only)."
+echo "Wrote $(wc -l < "$OUT") line(s) to $OUT (including header)."
