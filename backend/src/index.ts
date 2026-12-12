@@ -7,6 +7,9 @@ import userRoutes from './routes/user.routes';
 import scanRoutes from './routes/scan.routes';
 import foodRoutes from './routes/food.routes';
 import dietRoutes from './routes/diet.routes';
+import { getPepper } from './lib/password';
+
+getPepper();
 
 const app = express();
 const PORT = 3000;

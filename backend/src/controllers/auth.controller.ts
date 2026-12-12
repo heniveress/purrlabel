@@ -1,12 +1,20 @@
-import bcrypt from 'bcrypt';
 import { randomBytes } from 'crypto';
 import { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import prisma from '../lib/prisma';
+import { hashPassword, verifyPassword } from '../lib/password';
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+let dummyHash: Promise<string> | undefined;
+
+// This function is used to generate a dummy hash for timing attack mitigation.
+function getDummyHash(): Promise<string> {
+  dummyHash ??= hashPassword('timing-equaliser');
+  return dummyHash;
+}
 
 function generateRefreshToken(): string {
   return randomBytes(40).toString('hex');
@@ -38,7 +46,7 @@ export const register = async (
       return;
     }
 
-    const password_hash = await bcrypt.hash(password, 10);
+    const password_hash = await hashPassword(password);
     const user = await prisma.user.create({
       data: { email, username, password_hash },
     });
@@ -64,14 +72,29 @@ export const login = async (
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user || !user.password_hash) {
+      await verifyPassword(password, await getDummyHash());
       res.status(401).json({ error: 'Invalid credentials' });
       return;
     }
 
-    const valid = await bcrypt.compare(password, user.password_hash);
+    const { valid, needsRehash } = await verifyPassword(
+      password,
+      user.password_hash,
+    );
     if (!valid) {
       res.status(401).json({ error: 'Invalid credentials' });
       return;
+    }
+
+    if (needsRehash) {
+      try {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: { password_hash: await hashPassword(password) },
+        });
+      } catch {
+        console.error('Password rehash failed', { userId: user.id });
+      }
     }
 
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
