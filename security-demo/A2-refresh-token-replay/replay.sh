@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
-# Demonstrates that RefreshToken.token is stored in plain text and is the
-# ONLY thing POST /api/auth/refresh checks (see
-# backend/src/controllers/auth.controller.ts), no device binding, no
-# reuse detection. Reads victim's current token straight out of the
-# database and replays it against the running local API.
+# M1 after: the database only stores SHA-256 hashes of refresh tokens, and a
+# rotated token that is presented again revokes every session of the user.
 set -euo pipefail
 
 API_URL="${API_URL:-http://localhost:3000}"
@@ -22,30 +19,70 @@ case "$DATABASE_URL" in
     ;;
 esac
 
-TOKEN=$(psql "$DATABASE_URL" -t -A -c "
-  SELECT rt.token FROM \"RefreshToken\" rt
-  JOIN \"User\" u ON u.id = rt.user_id
-  WHERE u.email = '$DEMO_EMAIL' AND rt.expires_at > now()
-  ORDER BY rt.created_at DESC
-  LIMIT 1;
-")
-
-if [ -z "$TOKEN" ]; then
-  echo "No valid refresh token found for $DEMO_EMAIL. Run 'npm run seed:demo' in backend/ first." >&2
+if [ -z "${VICTIM_PASSWORD:-}" ]; then
+  echo "VICTIM_PASSWORD is not set. Run: read -rs VICTIM_PASSWORD && export VICTIM_PASSWORD" >&2
   exit 1
 fi
 
-echo "Read $DEMO_EMAIL's refresh token directly from the database (plain text):"
-echo "  $TOKEN"
+call() {
+  local response
+  response=$(curl -sS -X POST "$API_URL$1" \
+    -H "Content-Type: application/json" \
+    -d "$2" \
+    -w $'\n%{http_code}')
+  STATUS="${response##*$'\n'}"
+  BODY="${response%$'\n'*}"
+}
+
+json_field() {
+  node -e 'const d = JSON.parse(process.argv[1]); process.stdout.write(d[process.argv[2]] ?? "")' "$1" "$2"
+}
+
+refresh_body() {
+  printf '{"refreshToken": "%s"}' "$1"
+}
+
+LOGIN_BODY=$(node -e 'process.stdout.write(JSON.stringify({ email: process.argv[1], password: process.env.VICTIM_PASSWORD }))' "$DEMO_EMAIL")
+
+echo "1. The victim logs in. The attacker steals refresh token T1 from the device."
+call /api/auth/login "$LOGIN_BODY"
+if [ "$STATUS" != "200" ]; then
+  echo "   Login failed (HTTP $STATUS). Register $DEMO_EMAIL and check VICTIM_PASSWORD." >&2
+  exit 1
+fi
+T1=$(json_field "$BODY" refreshToken)
+echo "   T1 = ${T1:0:16}..."
 echo
-echo "Replaying it against $API_URL/api/auth/refresh, with no password and no prior app request:"
-curl -sS -X POST "$API_URL/api/auth/refresh" \
-  -H "Content-Type: application/json" \
-  -d "{\"refreshToken\": \"$TOKEN\"}"
+
+STORED=$(psql "$DATABASE_URL" -t -A -c "
+  SELECT rt.token_hash FROM \"RefreshToken\" rt
+  JOIN \"User\" u ON u.id = rt.user_id
+  WHERE u.email = '$DEMO_EMAIL'
+  ORDER BY rt.created_at DESC
+  LIMIT 1;
+")
+echo "2. A database leak no longer gives a usable token. The table only holds its SHA-256 hash:"
+echo "   $STORED"
+echo "   Replaying the leaked hash as if it were a token:"
+call /api/auth/refresh "$(refresh_body "$STORED")"
+echo "   -> HTTP $STATUS $BODY"
 echo
+
+echo "3. The victim's app refreshes with T1 and receives T2:"
+call /api/auth/refresh "$(refresh_body "$T1")"
+echo "   -> HTTP $STATUS"
+T2=$(json_field "$BODY" refreshToken)
+echo "   T2 = ${T2:0:16}..."
 echo
-echo "Replaying the SAME token a second time (simulating the attacker using it again, or the legitimate user's next refresh colliding with it):"
-curl -sS -X POST "$API_URL/api/auth/refresh" \
-  -H "Content-Type: application/json" \
-  -d "{\"refreshToken\": \"$TOKEN\"}"
+
+echo "4. The attacker replays the stolen T1:"
+call /api/auth/refresh "$(refresh_body "$T1")"
+echo "   -> HTTP $STATUS $BODY"
 echo
+
+echo "5. The victim tries T2. Every session was revoked, so the victim must log in again:"
+call /api/auth/refresh "$(refresh_body "$T2")"
+echo "   -> HTTP $STATUS $BODY"
+echo
+
+echo "The backend console now shows a refresh_token_reuse line for this user."

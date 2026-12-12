@@ -8,6 +8,8 @@ weak, user-chosen passwords once the hashes have leaked.
 """
 
 import bcrypt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError, InvalidHash
 import csv
 import os
 import time
@@ -25,12 +27,22 @@ def _init_worker(wordlist: list[str]) -> None:
     global _WORDLIST
     _WORDLIST = wordlist
 
+_PH = PasswordHasher()
+
+
+def _verify(candidate: str, stored_hash: str) -> bool:
+    if stored_hash.startswith("$argon2"):
+        try:
+            return _PH.verify(stored_hash, candidate)
+        except (VerifyMismatchError, InvalidHash):
+            return False
+    return bcrypt.checkpw(candidate.encode("utf-8"), stored_hash.encode("utf-8"))
 
 def _check_account(row: dict) -> tuple[str, str | None, int]:
     guesses = 0
     for candidate in _WORDLIST:
         guesses += 1
-        if bcrypt.checkpw(candidate.encode("utf-8"), row["password_hash"].encode("utf-8")):
+        if _verify(candidate, row["password_hash"]):
             return row["email"], candidate, guesses
     return row["email"], None, guesses
 
