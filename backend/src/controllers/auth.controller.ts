@@ -8,6 +8,7 @@ const JWT_SECRET = process.env.JWT_SECRET as string;
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const INVALID_REFRESH_ERROR = 'Invalid or expired refresh token';
+const MAX_ACTIVE_REFRESH_TOKENS = 5;
 
 let dummyHash: Promise<string> | undefined;
 
@@ -27,6 +28,27 @@ async function createRefreshToken(userId: number): Promise<string> {
     },
   });
   return token;
+}
+
+async function pruneRefreshTokens(userId: number): Promise<void> {
+  const now = new Date();
+
+  await prisma.refreshToken.deleteMany({
+    where: { user_id: userId, expires_at: { lt: now } },
+  });
+
+  const surplus = await prisma.refreshToken.findMany({
+    where: { user_id: userId, used_at: null, expires_at: { gt: now } },
+    orderBy: { created_at: 'desc' },
+    skip: MAX_ACTIVE_REFRESH_TOKENS,
+    select: { id: true },
+  });
+
+  if (surplus.length > 0) {
+    await prisma.refreshToken.deleteMany({
+      where: { id: { in: surplus.map((row) => row.id) } },
+    });
+  }
 }
 
 export const register = async (
@@ -98,6 +120,7 @@ export const login = async (
       expiresIn: ACCESS_TOKEN_EXPIRY,
     });
     const refreshToken = await createRefreshToken(user.id);
+    await pruneRefreshTokens(user.id);
 
     res.json({ token, refreshToken });
   } catch (err) {
