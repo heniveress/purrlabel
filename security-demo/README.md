@@ -1,12 +1,14 @@
 # security-demo
 
-Recorded, narrated demonstrations of the backend's current ("before", M0)
-security posture, for the university course presentation. Every script
-here only ever touches the local `purrlabel_security` database and its own
-locally running API, nothing external, nothing destructive.
+Recorded, narrated demonstrations of the backend's security posture, for the
+university course presentation. A1 and A2 show both the "before" (M0) state
+and the "after" state with module M1 implemented. B1 and C1 still only show
+the "before" state, because their modules are not implemented yet. Every
+script here only ever touches the local `purrlabel_security` database and its
+own locally running API, nothing external, nothing destructive.
 
-Each demo's folder also states which later module (M1, M2, ...) is meant to
-close the gap it shows.
+Each demo's folder also states which later module (M2, ...) is meant to close
+the gap that remains.
 
 ## Prerequisites
 
@@ -17,26 +19,48 @@ close the gap it shows.
   `purrlabel_security`. Both scripts refuse to run if the URL does not
   contain `_security`. From `security-demo/<demo folder>`:
   ```sh
-  export $(grep -v '^#' ../../backend/.env | xargs)
+   export DATABASE_URL="$(grep '^DATABASE_URL=' ../../backend/.env | cut -d= -f2- | tr -d '"\r' | sed 's/?schema=.*//')"
   ```
-- Python 3 with the `bcrypt` package, needed by `crack-check.py`:
+- Python 3 with the `bcrypt` and `argon2-cffi` packages, both needed by
+  `crack-check.py`:
   ```sh
-  pip install bcrypt
+  pip install bcrypt argon2-cffi
   ```
+- Node.js with the backend's dependencies installed (`npm install` in
+  `backend/`). `crack-with-pepper.js` loads the backend's own `argon2`
+  package, and `replay.sh` uses `node` and `curl`.
+- `PEPPER` set in `backend/.env` (64 hex characters). The backend needs it to
+  hash and verify passwords, and `crack-with-pepper.js` reads it from there.
 - The wordlist `A1-password-exposure/10-million-password-list-top-10000.txt`
   in place. It is kept local only and is git-ignored, so it is never
   committed. The same goes for `users_dump.csv` and
   `.local-strong-password.txt`.
 - Run `npm run seed:demo` (from `backend/`) once before the demos. It
-  creates the demo users (`@demo.purrlabel.test`), cats and foods. It also
-  creates one plain-text refresh token, but only for `demo01`, which is not
-  the account A2 uses (see below).
+  creates the demo users (`@demo.purrlabel.test`), cats and foods. The demo
+  users get Argon2id password hashes (with the pepper). It also creates one
+  refresh token row for `demo01`, but only its SHA-256 hash is stored and the
+  raw token is discarded, so nothing usable is left in the database. `demo01`
+  is not the account A2 uses (see below).
 
 ## A1 - password exposure (`A1-password-exposure/`)
 
-Shows that today's password storage (bcrypt, cost 10, **no pepper**, see
-`backend/src/controllers/auth.controller.ts`) is exactly as strong as the
-user's own password choice, nothing more.
+Shows how password storage holds up when the `User` table leaks.
+
+**Before (M0):** bcrypt, cost 10, **no pepper**. The hash was exactly as
+strong as the user's own password choice, nothing more. Anyone holding the
+dump could test guesses offline.
+
+**After (M1):** new passwords are hashed with Argon2id (`memoryCost` 65536
+KiB, `timeCost` 3, `parallelism` 1) plus a server-side pepper read from
+`PEPPER` in `backend/.env` and passed to Argon2 as its secret (see
+`backend/src/lib/password.ts`). bcrypt is kept only to verify legacy hashes,
+and a legacy hash is upgraded to Argon2id on that user's next successful
+login. The pepper lives outside the database, so a leaked `User` table alone
+is not enough to check a guess. The pepper does not make a weak password
+strong: if both the pepper and the dump leak, guessable passwords still fall
+(see `crack-with-pepper.js` below).
+
+Scripts:
 
 1. `export-users.sh` - dumps the `email` and `password_hash` columns of
    **every row** of the `User` table, with no filter, to a local
@@ -48,7 +72,22 @@ user's own password choice, nothing more.
    parallel (one worker per CPU core by default), and printing a
    per-account result and a summary: accounts cracked, elapsed time,
    guesses/second. With `--limit` it also prints an estimate of how long
-   the full list would take for all accounts.
+   the full list would take for all accounts. It dispatches on the hash
+   prefix: bcrypt hashes are checked with `bcrypt`, Argon2id hashes with
+   `argon2-cffi`. The high-level `argon2-cffi` API cannot pass a pepper, so
+   an attacker who has only the leaked dump cannot verify any guess against
+   an Argon2id hash. Those accounts always report 0 cracked, whatever their
+   password is. This is the "dump only" attacker, not a claim that the
+   passwords are strong.
+3. `crack-with-pepper.js` - the worst case, where the attacker also stole the
+   pepper from `backend/.env`. It is a Node script that uses the backend's
+   own `argon2` package with the pepper as the secret, reads the Argon2id
+   hashes from `users_dump.csv`, needs no running server, and runs in a
+   single process. Options: `--limit N` uses only the first N wordlist
+   entries, `--accounts N` checks only the first N accounts. Even with the
+   pepper, only weak, guessable passwords fall, and every guess still costs a
+   full Argon2id computation. Strong random passwords do not fall. Hashes
+   that are not Argon2id (legacy bcrypt rows) are skipped.
 
 `backend/scripts/seed-demo.ts` assigns each of the 50 demo accounts a
 password independently: about 30% get a genuinely random password that is
@@ -61,6 +100,10 @@ staged result.
 Run `crack-check.py` with `python -u` so the per-account lines appear as
 they are produced instead of all at once at the end, which matters for a
 recording.
+
+To show the "before" state, the dump must contain bcrypt hashes (for example
+a dump taken before reseeding with Argon2id). The "after" state is any dump
+of the current database.
 
 Before recording, calibrate on your own machine:
 ```sh
@@ -78,39 +121,76 @@ Then run the full demo:
 python -u crack-check.py --limit <your chosen limit>
 ```
 
-This is the baseline M1 (argon2 + a server-side pepper) is meant to improve.
+For the worst-case run (Argon2id is slow by design, so keep the numbers
+small):
+```sh
+node crack-with-pepper.js --limit 200 --accounts 10
+```
+
+What M1 does not stop: a user who picks a guessable password, if the attacker
+gets both the dump and the pepper. It also does nothing about passwords
+guessed online against the login endpoint (rate limiting is out of scope).
 
 ## A2 - refresh-token replay (`A2-refresh-token-replay/`)
 
-Shows that `RefreshToken.token` is stored in plain text
-(`backend/prisma/schema.prisma`) and is the *only* thing checked by
-`POST /api/auth/refresh` (`backend/src/controllers/auth.controller.ts`), no
-device binding, no reuse detection.
+Shows what a stolen refresh token is worth.
+
+**Before (M0):** `RefreshToken.token` was stored in plain text, and it was the
+*only* thing checked by `POST /api/auth/refresh`. Reading the table was
+enough to mint new access tokens, and a token could be replayed any number of
+times with nothing noticing.
+
+**After (M1):** the table no longer stores the raw token. It stores a SHA-256
+hash in `token_hash`, plus a `used_at` column
+(`backend/prisma/schema.prisma`). Refresh tokens are 40 random bytes, so a
+plain SHA-256 is enough, there is nothing to brute-force. On
+`POST /api/auth/refresh` (`backend/src/controllers/auth.controller.ts`) the
+token is rotated: the presented token's hash is looked up, the old row is
+marked used, and a new token is issued. If an already-used token is presented
+again (reuse, which suggests theft), every refresh token of that user is
+deleted, a `refresh_token_reuse` line is logged on the backend console, and
+the same generic 401 is returned as for any other invalid token.
 
 Setup, once, with the backend running locally:
 
 1. Register the account `victim@demo.purrlabel.test` manually (for example
    through the app or `POST /api/auth/register`). The seed does not create
    it.
-2. Log in once as that account, so the backend stores a refresh token for it.
+2. Export the victim's password in your shell without putting it in a file or
+   the command line:
+   ```sh
+   read -rs VICTIM_PASSWORD && export VICTIM_PASSWORD
+   ```
+   `replay.sh` never hard-codes the password and refuses to run without it.
+   It performs the login itself, so you do not need to log in beforehand.
 
-`replay.sh` then reads the `victim@demo.purrlabel.test` account's newest
-unexpired refresh token straight out of the database and replays it against
-the running local API (`POST /api/auth/refresh`) to obtain a fresh access
-token, with no password and no prior request from the app involved. It then
-replays the same token a second time, to show that the second use is not
-detected or rejected by anything in the request itself. The API address
-defaults to `http://localhost:3000` and can be overridden with the
-`API_URL` environment variable.
+`replay.sh` then walks through these steps against the running local API
+(the address defaults to `http://localhost:3000`, override with `API_URL`):
 
-This is the baseline M1/M2 (hashing the stored token, detecting reuse) is
-meant to close.
+1. Logs in as `victim@demo.purrlabel.test` through the API and gets refresh
+   token T1. This simulates a token stolen from the victim's device.
+2. Reads the newest `RefreshToken` row for that account from the database.
+   It holds only the SHA-256 hash, and replaying that hash as if it were a
+   token is rejected with 401.
+3. Refreshes with T1, as the victim's app would, and receives T2.
+4. Replays the stolen T1. The server answers with the generic 401 and, because
+   T1 was already used, revokes every refresh token of the user.
+5. Tries T2. It now fails with 401 too, so the victim has to log in again.
 
-Run (with the backend running locally and `DATABASE_URL` exported):
+It ends with a reminder that the backend console shows a
+`refresh_token_reuse` log line for this user.
+
+Run (with the backend running locally, `DATABASE_URL` and `VICTIM_PASSWORD`
+exported):
 ```sh
 cd security-demo/A2-refresh-token-replay
 ./replay.sh
 ```
+
+What M1 does not stop: an attacker who steals the token and uses it *before*
+the victim does gets a working session until the victim's next refresh or
+login trips the reuse detection. Access tokens (15 minutes) already issued
+stay valid until they expire, and nothing binds a token to a device.
 
 ## B1 - health data at rest (`B1-health-data/README.md`)
 

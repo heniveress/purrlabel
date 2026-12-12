@@ -30,7 +30,7 @@ Most cat food on supermarket shelves is heavily advertised and full of grain, wh
 - **Diet planner**: choose wet, dry or combined feeding, pick products from the catalogue, and the app calculates the daily portion in grams. You can adjust it by hand, and a progress bar shows how close you are to the calorie target.
 - **Brand catalogue**: browse every scanned product, filter by diet type or price, add products manually, upload photos, and re-run the analysis on an existing product.
 - **Romanian product names**: a translate button turns Romanian product names into English before analysis.
-- **Accounts**: email and password sign-up, short-lived access tokens with refresh token rotation, and full account deletion.
+- **Accounts**: email and password sign-up, short-lived access tokens, hashed and rotated refresh tokens with reuse detection, and full account deletion.
 
 ## Tech stack
 
@@ -45,7 +45,7 @@ Most cat food on supermarket shelves is heavily advertised and full of grain, wh
 **Backend**
 - Node.js, Express, TypeScript
 - PostgreSQL with Prisma ORM
-- JWT authentication, bcrypt
+- JWT authentication, Argon2id password hashing with a server-side pepper
 - Multer and Cloudinary for image uploads
 - Claude API (Anthropic)
 
@@ -68,7 +68,7 @@ The backend is split into routes, controllers and the Prisma data layer. On the 
 │       ├── routes
 │       ├── controllers
 │       ├── middleware  # JWT auth, image upload
-│       ├── lib         # Prisma and Cloudinary clients
+│       ├── lib         # Prisma and Cloudinary clients, password and token helpers
 │       └── types
 └── mobile
     ├── app             # Expo Router screens
@@ -105,10 +105,17 @@ Create a `.env` file in `backend`:
 ```
 DATABASE_URL=postgresql://user:password@localhost:5432/purrlabel
 JWT_SECRET=change-me
+PEPPER=64-hex-characters
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-key
 CLOUDINARY_API_SECRET=your-secret
 ANTHROPIC_API_KEY=your-key
+```
+
+`PEPPER` is a secret used when hashing passwords. It must be 64 hex characters and stays in `.env` only. Generate one with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Run the migrations and start the server:
@@ -154,6 +161,15 @@ Protected routes expect a JWT in the `Authorization: Bearer <token>` header. A f
 | PUT | `/api/diet-plan/:catId` | Create or update a cat's diet plan |
 
 The backend has 30 endpoints in total, covering auth, cats, scanning, the product catalogue and diet plans.
+
+## Security
+
+The backend has a security layer being added module by module for a university course. Module M1 is implemented:
+
+- **Passwords**: hashed with Argon2id (64 MiB memory, 3 iterations, 1 lane) plus a server-side pepper from `PEPPER`. Old bcrypt hashes still verify and are upgraded to Argon2id on the next successful login. The pepper does not make a weak password strong, it only means a leaked database alone is not enough to test guesses.
+- **Refresh tokens**: only a SHA-256 hash is stored. Each refresh rotates the token, and presenting an already-used token deletes every refresh token of that user and returns the same generic 401.
+
+Recorded demos of the before and after states are in [security-demo](security-demo/README.md). Encryption of health data at rest and integrity checks on the AI analysis are still open. TLS, rate limiting and input validation are out of scope.
 
 ## Status
 
