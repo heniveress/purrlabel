@@ -135,8 +135,8 @@ export default function AddCatScreen() {
         activity_level: values.activity_level as ActivityLevel,
         breed: values.breed || undefined,
         body_condition_score: Number(values.body_condition_score),
-        allergies: values.allergies || undefined,
-        health_notes: values.health_notes || undefined,
+        allergies: values.allergies,
+        health_notes: values.health_notes,
       };
       if (isEditing && catId !== null) {
         await updateCat(catId, body, newImageUri ?? undefined);

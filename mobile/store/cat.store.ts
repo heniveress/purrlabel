@@ -32,8 +32,8 @@ function buildCatFormData(body: CreateCatBody, imageUri?: string): FormData {
   if (body.breed) form.append('breed', body.breed);
   if (body.body_condition_score != null)
     form.append('body_condition_score', String(body.body_condition_score));
-  if (body.allergies) form.append('allergies', body.allergies);
-  if (body.health_notes) form.append('health_notes', body.health_notes);
+  if (body.allergies !== undefined) form.append('allergies', body.allergies);
+  if (body.health_notes !== undefined) form.append('health_notes', body.health_notes);
   if (imageUri) {
     const filename = imageUri.split('/').pop() ?? 'photo.jpg';
     const ext = (filename.split('.').pop() ?? 'jpg').toLowerCase();
