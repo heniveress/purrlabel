@@ -149,7 +149,6 @@ security-demo/.local-strong-password.txt
 security-demo/A1-password-exposure/10-million-password-list-top-10000.txt
 
 # helpers for the presentation
-security-demo/B1-health-data/README.md
 security-demo/C1-score-tampering/README.md
 
 .venv

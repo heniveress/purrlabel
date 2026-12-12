@@ -106,13 +106,14 @@ Create a `.env` file in `backend`:
 DATABASE_URL=postgresql://user:password@localhost:5432/purrlabel
 JWT_SECRET=change-me
 PEPPER=64-hex-characters
+ENCRYPTION_KEY=64-hex-characters
 CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=your-key
 CLOUDINARY_API_SECRET=your-secret
 ANTHROPIC_API_KEY=your-key
 ```
 
-`PEPPER` is a secret used when hashing passwords. It must be 64 hex characters and stays in `.env` only. Generate one with:
+`PEPPER` is a secret used when hashing passwords, and `ENCRYPTION_KEY` is the key that encrypts cat health data. Each must be 64 hex characters, they must be different, and they stay in `.env` only. Generate each one with:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -164,12 +165,13 @@ The backend has 30 endpoints in total, covering auth, cats, scanning, the produc
 
 ## Security
 
-The backend has a security layer being added module by module for a university course. Module M1 is implemented:
+The backend has a security layer being added module by module for a university course. Modules M1 and M2 are implemented:
 
 - **Passwords**: hashed with Argon2id (64 MiB memory, 3 iterations, 1 lane) plus a server-side pepper from `PEPPER`. Old bcrypt hashes still verify and are upgraded to Argon2id on the next successful login. The pepper does not make a weak password strong, it only means a leaked database alone is not enough to test guesses.
 - **Refresh tokens**: only a SHA-256 hash is stored. Each refresh rotates the token, and presenting an already-used token deletes every refresh token of that user and returns the same generic 401.
+- **Cat health data (M2)**: `allergies` and `health_notes` are encrypted at rest with AES-256-GCM, using a separate 32 byte key from `ENCRYPTION_KEY` and a new random nonce for every value. The API and the app still work with plaintext. A value that fails to decrypt is never returned, and cleared fields are stored as `null`. Details in [B1: health data read](security-demo/B1-health-data/README.md).
 
-Recorded demos of the before and after states are in [security-demo](security-demo/README.md). Encryption of health data at rest and integrity checks on the AI analysis are still open. TLS, rate limiting and input validation are out of scope.
+Recorded demos of the before and after states are in [security-demo](security-demo/README.md). Integrity checks on the AI analysis are still open. TLS, rate limiting and input validation are out of scope.
 
 ## Status
 

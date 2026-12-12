@@ -2,8 +2,9 @@
 
 Recorded, narrated demonstrations of the backend's security posture, for the
 university course presentation. A1 and A2 show both the "before" (M0) state
-and the "after" state with module M1 implemented. B1 and C1 still only show
-the "before" state, because their modules are not implemented yet. Every
+and the "after" state with module M1 implemented, B1 shows both states with
+module M2 implemented. C1 still only shows the "before" state, because its
+module is not implemented yet. Every
 script here only ever touches the local `purrlabel_security` database and its
 own locally running API, nothing external, nothing destructive.
 
@@ -31,6 +32,8 @@ the gap that remains.
   package, and `replay.sh` uses `node` and `curl`.
 - `PEPPER` set in `backend/.env` (64 hex characters). The backend needs it to
   hash and verify passwords, and `crack-with-pepper.js` reads it from there.
+- `ENCRYPTION_KEY` set in `backend/.env` (64 hex characters, different from
+  `PEPPER`). The backend refuses to start without it, and B1 depends on it.
 - The wordlist `A1-password-exposure/10-million-password-list-top-10000.txt`
   in place. It is kept local only and is git-ignored, so it is never
   committed. The same goes for `users_dump.csv` and
@@ -192,12 +195,34 @@ the victim does gets a working session until the victim's next refresh or
 login trips the reuse detection. Access tokens (15 minutes) already issued
 stay valid until they expire, and nothing binds a token to a device.
 
-## B1 - health data at rest (`B1-health-data/README.md`)
+## B1 - health data at rest ([`B1-health-data/README.md`](B1-health-data/README.md))
 
-Manual-steps write-up only (open Prisma Studio, read a demo cat's
-`allergies`/`health_notes` in plain text). Shows the current absence of
-encryption at rest for `Cat.allergies` / `Cat.health_notes`, the baseline a
-later AES-GCM module is meant to close.
+Shows what a direct read of the `Cat` table reveals about a cat's health.
+
+**Before (M0):** `Cat.allergies` and `Cat.health_notes` were stored in plain
+text. A database dump, a backup, read-only SQL access or a SQL injection read
+was enough to see them.
+
+**After (M2):** both fields are encrypted with AES-256-GCM
+(`backend/src/lib/crypto.ts`) using a 32 byte key from `ENCRYPTION_KEY` in
+`backend/.env`, separate from the pepper. Every encryption uses a new random
+12 byte nonce, and the stored value is `v1:` + base64(nonce | ciphertext |
+tag). The backend encrypts before every write and decrypts before every
+response and before the AI scan prompt (`backend/src/lib/cat-crypto.ts`), so
+the app still works with plaintext. A value that fails to decrypt is not
+returned: the backend logs `cat_field_decrypt_failed` with the cat id and
+field name and answers with a generic 500. Cleared fields are stored as
+`null`, because GCM does not hide plaintext length. Existing rows are
+encrypted once with `backend/scripts/encrypt-existing-cats.ts` (dry run,
+idempotent, single transaction).
+
+Manual steps, no demo script: look at the table in Prisma Studio or psql,
+compare with the app, and run the tamper demo described in the B1 README.
+
+What M2 does not stop: an attacker with `ENCRYPTION_KEY` or the running
+backend, a logged-in user reading their own cats, swapping ciphertexts
+between rows (no AAD), the other plaintext cat columns, the plaintext sent to
+the AI provider, and the approximate length of non-empty values.
 
 ## C1 - AI analysis tampering (`C1-score-tampering/README.md`)
 
