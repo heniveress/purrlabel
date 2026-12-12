@@ -3,7 +3,8 @@ import { randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 
-import bcrypt from 'bcrypt';
+import { hashPassword } from '../src/lib/password';
+import { generateRefreshToken, hashToken } from '../src/lib/tokens';
 
 import prisma from '../src/lib/prisma';
 import {
@@ -17,7 +18,6 @@ import { assertSecurityDatabase } from './lib/db-guard';
 assertSecurityDatabase(process.env.DATABASE_URL);
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const BCRYPT_COST = 10; // same cost factor as auth.controller.ts
 
 const N_USERS = 50;
 
@@ -819,7 +819,7 @@ async function seedUsers(): Promise<number[]> {
       () => prisma.user.findUnique({ where: { email } }),
       async () => {
         const { password, isStrong } = pickPassword(wordlist);
-        const password_hash = await bcrypt.hash(password, BCRYPT_COST);
+        const password_hash = await hashPassword(password);
         const created = await prisma.user.create({
           data: {
             email,
@@ -929,7 +929,7 @@ async function seedRefreshToken(userIds: number[]): Promise<void> {
     () =>
       prisma.refreshToken.create({
         data: {
-          token: randomBytes(40).toString('hex'),
+          token_hash: hashToken(generateRefreshToken()),
           user_id: demo01Id,
           expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
         },
