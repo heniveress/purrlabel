@@ -8,8 +8,10 @@ import scanRoutes from './routes/scan.routes';
 import foodRoutes from './routes/food.routes';
 import dietRoutes from './routes/diet.routes';
 import { getPepper } from './lib/password';
+import { getEncryptionKey } from './lib/crypto';
 
 getPepper();
+getEncryptionKey();
 
 const app = express();
 const PORT = 3000;
