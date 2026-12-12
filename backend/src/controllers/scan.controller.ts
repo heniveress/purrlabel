@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { Request, Response, NextFunction } from 'express';
 import Anthropic from '@anthropic-ai/sdk';
 import prisma from '../lib/prisma';
+import { decryptCatFields } from '../lib/cat-crypto';
 import { SCANNER_SYSTEM_PROMPT } from '../prompts/scannerPrompt';
 import {
   ScanRequestBody,
@@ -75,9 +76,10 @@ export const scanIngredients = async (
 
     let catContext = '';
     if (catId) {
-      const cat = await prisma.cat.findFirst({
+      const found = await prisma.cat.findFirst({
         where: { id: catId, user_id: req.userId },
       });
+      const cat = found ? decryptCatFields(found) : null;
       if (cat) {
         catContext = `
             Active cat: ${cat.name}

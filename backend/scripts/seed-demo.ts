@@ -7,6 +7,7 @@ import { hashPassword } from '../src/lib/password';
 import { generateRefreshToken, hashToken } from '../src/lib/tokens';
 
 import prisma from '../src/lib/prisma';
+import { encryptCatFields } from '../src/lib/cat-crypto';
 import {
   ActivityLevel,
   FoodType,
@@ -857,7 +858,7 @@ async function seedCats(userIds: number[]): Promise<Map<number, number[]>> {
         () => prisma.cat.findFirst({ where: { user_id: userId, name } }),
         () =>
           prisma.cat.create({
-            data: {
+            data: encryptCatFields({
               user_id: userId,
               name,
               birth_date: daysAgo(180 + ((idx * 53) % 3600)),
@@ -870,7 +871,7 @@ async function seedCats(userIds: number[]): Promise<Map<number, number[]>> {
               allergies: ALLERGIES[idx % ALLERGIES.length] ?? undefined,
               health_notes:
                 HEALTH_NOTES[idx % HEALTH_NOTES.length] ?? undefined,
-            },
+            }),
           }),
       );
       catIds.push(cat.id);
