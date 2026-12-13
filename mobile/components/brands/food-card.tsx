@@ -6,6 +6,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Colors } from '@/constants/theme';
 import { Fonts, FontSizes } from '@/constants/fonts';
 import { FoodItem } from '@/types/food';
+import { IntegrityWarning } from '@/components/ui/integrity-warning';
 
 interface FoodCardProps {
   item: FoodItem;
@@ -111,6 +112,7 @@ export default function FoodCard({ item, onPress }: FoodCardProps) {
             {item.brand.name}
           </Text>
         </View>
+        <IntegrityWarning signatureValid={item.signatureValid} />
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
           {item.leiPer100g !== null && (

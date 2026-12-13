@@ -1,6 +1,11 @@
 import 'dotenv/config';
 import { Request, Response, NextFunction } from 'express';
 import prisma from '../lib/prisma';
+import {
+  attachSignatureStatus,
+  attachSummarySignatureStatus,
+  FOOD_SIGNATURE_SELECT,
+} from '../lib/food-signing';
 
 export const getScanDetail = async (
   req: Request,
@@ -23,10 +28,12 @@ export const getScanDetail = async (
             name: true,
             score: true,
             score_breakdown: true,
+            analysis_signature: true,
             brand: { select: { name: true } },
             ingredients: {
               orderBy: { position: 'asc' },
               select: {
+                position: true,
                 percentage: true,
                 evaluation: true,
                 evaluation_note: true,
@@ -44,6 +51,7 @@ export const getScanDetail = async (
       return;
     }
 
+    const { signatureValid } = attachSignatureStatus(scan.food);
     const score = scan.food.score ? Number(scan.food.score) : 0;
     const badge = score >= 7 ? 'Great' : score >= 4 ? 'OK' : 'Bad';
     const analyzed = scan.food.ingredients.length > 0;
@@ -55,6 +63,7 @@ export const getScanDetail = async (
     res.json({
       foodId: scan.food.id,
       analyzed,
+      signatureValid,
       score,
       badge,
       summary: (breakdown?.summary as string) ?? '',
@@ -124,9 +133,8 @@ export const getScanHistory = async (
         scanned_at: true,
         food: {
           select: {
-            id: true,
+            ...FOOD_SIGNATURE_SELECT,
             name: true,
-            score: true,
             brand: { select: { name: true } },
           },
         },
@@ -135,7 +143,12 @@ export const getScanHistory = async (
         },
       },
     });
-    res.json(scans);
+    res.json(
+      scans.map((scan) => ({
+        ...scan,
+        food: attachSummarySignatureStatus(scan.food),
+      })),
+    );
   } catch (err) {
     next(err);
   }

@@ -12,6 +12,7 @@ import { UserModal } from '@/components/home/user-modal';
 import CatAvatarChip from '@/components/home/cat-avatar-chip';
 import CatCard from '@/components/home/cat-card';
 import { ScoreRing, relativeDate } from '@/utils/scan.utils';
+import { IntegrityWarning } from '@/components/ui/integrity-warning';
 import { useHomeScreen } from '@/hooks/use-home-screen';
 
 export default function HomeScreen() {
@@ -204,6 +205,7 @@ export default function HomeScreen() {
                           >
                             {subtitle}
                           </Text>
+                          <IntegrityWarning signatureValid={scan.food.signatureValid} />
                         </View>
                         <MaterialIcons
                           name="chevron-right"

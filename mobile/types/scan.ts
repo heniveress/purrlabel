@@ -28,6 +28,7 @@ export interface ScanResult {
 export interface ScanDetailResult extends ScanResult {
   foodId: number;
   analyzed: boolean;
+  signatureValid: boolean;
 }
 
 export interface InfoCard {
@@ -47,6 +48,7 @@ export interface RecentScan {
     name: string;
     score: number | null;
     brand: { name: string };
+    signatureValid: boolean;
   };
   food_variant: { size_g: number; price: number } | null;
 }

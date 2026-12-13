@@ -93,6 +93,7 @@ model Food {
   score_breakdown  Json?
   ingredients_hash String?
   kcal_per_100g    Decimal?
+  analysis_signature String?
   added_by_user_id Int?
   created_at       DateTime @default(now())
 
@@ -176,13 +177,16 @@ model ScanHistory {
 }
 
 model RefreshToken {
-  id         Int      @id @default(autoincrement())
-  token      String   @unique
+  id         Int       @id @default(autoincrement())
+  token_hash String    @unique
   user_id    Int
   expires_at DateTime
-  created_at DateTime @default(now())
+  used_at    DateTime?
+  created_at DateTime  @default(now())
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
 }
 
 model DietPlan {

@@ -7,6 +7,13 @@ import userRoutes from './routes/user.routes';
 import scanRoutes from './routes/scan.routes';
 import foodRoutes from './routes/food.routes';
 import dietRoutes from './routes/diet.routes';
+import { getPepper } from './lib/password';
+import { getEncryptionKey } from './lib/crypto';
+import { getSigningKey } from './lib/signing';
+
+getPepper();
+getEncryptionKey();
+getSigningKey();
 
 const app = express();
 const PORT = 3000;

@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import prisma from '../lib/prisma';
+import { decryptCatFields, encryptCatFields } from '../lib/cat-crypto';
 import { CreateCatBody, UpdateCatBody } from '../types/cat.types';
 
 export const getCats = async (
@@ -12,7 +13,7 @@ export const getCats = async (
       where: { user_id: req.userId },
       orderBy: { created_at: 'asc' },
     });
-    res.json(cats);
+    res.json(cats.map(decryptCatFields));
   } catch (err) {
     next(err);
   }
@@ -36,7 +37,7 @@ export const getCat = async (
       return;
     }
 
-    res.json(cat);
+    res.json(decryptCatFields(cat));
   } catch (err) {
     next(err);
   }
@@ -48,23 +49,30 @@ export const createCat = async (
   next: NextFunction,
 ) => {
   try {
-    const body = req.body as CreateCatBody;
+    const { allergies, health_notes, ...body } = req.body as CreateCatBody;
     const image_url = req.file?.path;
 
-    const cat = await prisma.cat.create({
-      data: {
-        user_id: req.userId,
-        ...body,
-        body_condition_score: body.body_condition_score
-          ? Number(body.body_condition_score)
-          : null,
-        birth_date: new Date(body.birth_date),
-        is_neutered: body.is_neutered == 'true' || body.is_neutered === true,
-        image_url,
-      },
+    // The AAD needs the cat id, which only exists after the insert.
+    const cat = await prisma.$transaction(async (tx) => {
+      const created = await tx.cat.create({
+        data: {
+          user_id: req.userId,
+          ...body,
+          body_condition_score: body.body_condition_score
+            ? Number(body.body_condition_score)
+            : null,
+          birth_date: new Date(body.birth_date),
+          is_neutered: body.is_neutered == 'true' || body.is_neutered === true,
+          image_url,
+        },
+      });
+      return tx.cat.update({
+        where: { id: created.id },
+        data: encryptCatFields({ allergies, health_notes }, created.id),
+      });
     });
 
-    res.status(201).json(cat);
+    res.status(201).json(decryptCatFields(cat));
   } catch (err) {
     next(err);
   }
@@ -93,20 +101,23 @@ export const updateCat = async (
 
     const cat = await prisma.cat.update({
       where: { id: Number(req.params.id) },
-      data: {
-        ...body,
-        body_condition_score: body.body_condition_score
-          ? Number(body.body_condition_score)
-          : null,
-        birth_date: body.birth_date ? new Date(body.birth_date) : undefined,
-        is_neutered:
-          body.is_neutered !== undefined
-            ? body.is_neutered === 'true' || body.is_neutered === true
-            : undefined,
-        image_url,
-      },
+      data: encryptCatFields(
+        {
+          ...body,
+          body_condition_score: body.body_condition_score
+            ? Number(body.body_condition_score)
+            : null,
+          birth_date: body.birth_date ? new Date(body.birth_date) : undefined,
+          is_neutered:
+            body.is_neutered !== undefined
+              ? body.is_neutered === 'true' || body.is_neutered === true
+              : undefined,
+          image_url,
+        },
+        Number(req.params.id),
+      ),
     });
-    res.json(cat);
+    res.json(decryptCatFields(cat));
   } catch (err) {
     next(err);
   }

@@ -27,7 +27,7 @@ export const EVAL_TAG: Record<
     bg: `${Colors.error}28`,
     border: Colors.error,
     text: Colors.onErrorContainer,
-    symbol: '☠',
+    symbol: '!',
   },
   NEUTRAL: {
     bg: 'rgba(69,60,52,0.08)',

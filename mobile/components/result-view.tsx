@@ -9,15 +9,23 @@ import { Fonts, FontSizes } from '@/constants/fonts';
 import type { ScanResult } from '@/types/scan';
 import { BADGE_VERDICT, ScoreRing, buildInfoCards, scoreColor } from '@/utils/scan.utils';
 import { cardStyle, EVAL_TAG } from '@/styles/scan.styles';
+import { IntegrityWarning } from '@/components/ui/integrity-warning';
 
 interface Props {
   data: ScanResult;
   onBack: () => void;
   bottomSlot?: React.ReactNode;
   headerRight?: React.ReactNode;
+  signatureValid?: boolean;
 }
 
-export default function ResultView({ data, onBack, bottomSlot, headerRight }: Props) {
+export default function ResultView({
+  data,
+  onBack,
+  bottomSlot,
+  headerRight,
+  signatureValid,
+}: Props) {
   const insets = useSafeAreaInsets();
   const [showAll, setShowAll] = useState(false);
 
@@ -94,6 +102,7 @@ export default function ResultView({ data, onBack, bottomSlot, headerRight }: Pr
               >
                 {BADGE_VERDICT[data.badge]}
               </Text>
+              <IntegrityWarning signatureValid={signatureValid} />
               {!!data.summary && (
                 <Text
                   style={{
@@ -124,7 +133,7 @@ export default function ResultView({ data, onBack, bottomSlot, headerRight }: Pr
                       color: Colors.onSecondaryContainer,
                     }}
                   >
-                    🌿 {data.priceValueLabel}
+                    {data.priceValueLabel}
                   </Text>
                 </View>
               )}

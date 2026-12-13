@@ -89,6 +89,7 @@ export function useFoodPicker({
         score: food.score,
         kcal_per_100g: food.kcal_per_100g !== null ? String(food.kcal_per_100g) : null,
         brand: food.brand,
+        signatureValid: food.signatureValid,
       },
     };
     onSelect(dietVariant);

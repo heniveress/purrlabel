@@ -140,3 +140,13 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# Security course demo artifacts (generated locally by seed-demo.ts /
+# security-demo scripts — never committed)
+security-demo/**/users_dump.csv
+security-demo/**/users_dump_m0.csv
+security-demo/.local-strong-password.txt
+security-demo/A1-password-exposure/10-million-password-list-top-10000.txt
+
+.venv
+*.dump

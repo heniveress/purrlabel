@@ -42,6 +42,7 @@ export interface FoodItem {
   variants: FoodVariant[];
   leiPer100g: number | null;
   tier: 'budget' | 'mid' | 'expensive' | null;
+  signatureValid: boolean;
 }
 
 export interface FoodDetailIngredient {
@@ -67,4 +68,5 @@ export interface FoodDetail {
   ingredients: FoodDetailIngredient[];
   leiPer100g: number | null;
   tier: 'budget' | 'mid' | 'expensive' | null;
+  signatureValid: boolean;
 }

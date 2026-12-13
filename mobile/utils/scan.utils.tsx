@@ -31,6 +31,13 @@ export function scoreStyle(score: number | null): { bg: string; text: string } |
   return { bg: Colors.tertiary, text: Colors.onTertiary };
 }
 
+// Analyses saved before the prompt fix start some texts with a warning emoji.
+const LEADING_EMOJI = /^(?:[\u2300-\u27BF\u2B00-\u2BFF\u{1F000}-\u{1FAFF}]\uFE0F?\s*)+/u;
+
+export function stripLeadingEmoji(text: string): string {
+  return text.replace(LEADING_EMOJI, '');
+}
+
 export function buildInfoCards(data: ScanResult): InfoCard[] {
   return [
     data.allergyWarning
@@ -38,7 +45,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
           key: 'allergy',
           icon: 'alert-octagon-outline',
           title: 'Allergy warning',
-          text: data.allergyWarning,
+          text: stripLeadingEmoji(data.allergyWarning),
           bg: Colors.tertiaryContainer,
           border: Colors.tertiary,
         }
@@ -58,7 +65,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
           key: 'longterm',
           icon: 'clock-alert-outline',
           title: 'Long-term note',
-          text: data.longTermWarning,
+          text: stripLeadingEmoji(data.longTermWarning),
           bg: Colors.secondaryContainer,
           border: Colors.secondary,
         }
@@ -68,7 +75,7 @@ export function buildInfoCards(data: ScanResult): InfoCard[] {
           key: 'feeding',
           icon: 'clipboard-text-outline',
           title: 'Feeding guideline',
-          text: data.feedingGuideline,
+          text: stripLeadingEmoji(data.feedingGuideline),
           bg: Colors.primaryContainer,
           border: Colors.primary,
         }

@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useAuthStore } from '@/store/auth.store';
 import { scoreColor, ScoreRing } from '@/utils/scan.utils';
+import { IntegrityWarning } from '@/components/ui/integrity-warning';
 import { evalTag, scoreBg, typeBadge, typeLabel, verdictForScore } from '@/utils/brand.utils';
 import { badgeBase, cardStyle, circularBtn } from '@/styles/brand.styles';
 import { useProductDetail } from '@/hooks/use-product-detail';
@@ -277,6 +278,7 @@ export default function ProductDetailScreen() {
                   </Text>
                 )}
               </View>
+              <IntegrityWarning signatureValid={food.signatureValid} />
             </View>
           </View>
         </View>

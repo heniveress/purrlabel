@@ -106,6 +106,7 @@ export default function ScanDetailScreen() {
       />
       <ResultView
         data={data}
+        signatureValid={data.signatureValid}
         onBack={() => router.back()}
         headerRight={
           <Pressable
