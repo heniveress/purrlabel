@@ -2,7 +2,8 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 const ALGORITHM = 'aes-256-gcm';
 const KEY_HEX_PATTERN = /^[0-9a-f]{64}$/i;
-const VERSION_PREFIX = 'v1:';
+const LEGACY_PREFIX = 'v1:';
+const VERSION_PREFIX = 'v2:';
 const NONCE_LENGTH = 12;
 const TAG_LENGTH = 16;
 
@@ -14,12 +15,14 @@ export function getEncryptionKey(): Buffer {
   return Buffer.from(key, 'hex');
 }
 
-export function encrypt(plaintext: string): string {
+export function encrypt(plaintext: string, aad: string): string {
+  assertAad(aad);
   const key = getEncryptionKey();
   const nonce = randomBytes(NONCE_LENGTH);
   const cipher = createCipheriv(ALGORITHM, key, nonce, {
     authTagLength: TAG_LENGTH,
   });
+  cipher.setAAD(Buffer.from(aad, 'utf8'));
   const ciphertext = Buffer.concat([
     cipher.update(plaintext, 'utf8'),
     cipher.final(),
@@ -30,11 +33,23 @@ export function encrypt(plaintext: string): string {
   );
 }
 
-export function decrypt(payload: string): string {
+export function decrypt(payload: string, aad: string): string {
+  assertAad(aad);
   if (!payload.startsWith(VERSION_PREFIX)) {
     throw new Error('Unsupported ciphertext version');
   }
-  const data = Buffer.from(payload.slice(VERSION_PREFIX.length), 'base64');
+  return open(payload.slice(VERSION_PREFIX.length), aad);
+}
+
+export function decryptLegacyV1(payload: string): string {
+  if (!payload.startsWith(LEGACY_PREFIX)) {
+    throw new Error('Unsupported ciphertext version');
+  }
+  return open(payload.slice(LEGACY_PREFIX.length));
+}
+
+function open(encoded: string, aad?: string): string {
+  const data = Buffer.from(encoded, 'base64');
   if (data.length < NONCE_LENGTH + TAG_LENGTH) {
     throw new Error('Ciphertext too short');
   }
@@ -45,9 +60,18 @@ export function decrypt(payload: string): string {
   const decipher = createDecipheriv(ALGORITHM, key, nonce, {
     authTagLength: TAG_LENGTH,
   });
+  if (aad !== undefined) {
+    decipher.setAAD(Buffer.from(aad, 'utf8'));
+  }
   decipher.setAuthTag(tag);
   return Buffer.concat([
     decipher.update(ciphertext),
     decipher.final(),
   ]).toString('utf8');
+}
+
+function assertAad(aad: string): void {
+  if (!aad) {
+    throw new Error('AAD must not be empty');
+  }
 }

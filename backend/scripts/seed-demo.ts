@@ -857,21 +857,31 @@ async function seedCats(userIds: number[]): Promise<Map<number, number[]>> {
         'cats',
         () => prisma.cat.findFirst({ where: { user_id: userId, name } }),
         () =>
-          prisma.cat.create({
-            data: encryptCatFields({
-              user_id: userId,
-              name,
-              birth_date: daysAgo(180 + ((idx * 53) % 3600)),
-              weight_kg: 3.0 + (idx % 10) * 0.3,
-              gender: GENDERS[idx % GENDERS.length],
-              breed: BREEDS[idx % BREEDS.length] ?? undefined,
-              is_neutered: idx % 2 === 0,
-              body_condition_score: idx % 5 === 0 ? null : 4 + (idx % 6),
-              activity_level: ACTIVITY_LEVELS[idx % ACTIVITY_LEVELS.length],
-              allergies: ALLERGIES[idx % ALLERGIES.length] ?? undefined,
-              health_notes:
-                HEALTH_NOTES[idx % HEALTH_NOTES.length] ?? undefined,
-            }),
+          prisma.$transaction(async (tx) => {
+            const created = await tx.cat.create({
+              data: {
+                user_id: userId,
+                name,
+                birth_date: daysAgo(180 + ((idx * 53) % 3600)),
+                weight_kg: 3.0 + (idx % 10) * 0.3,
+                gender: GENDERS[idx % GENDERS.length],
+                breed: BREEDS[idx % BREEDS.length] ?? undefined,
+                is_neutered: idx % 2 === 0,
+                body_condition_score: idx % 5 === 0 ? null : 4 + (idx % 6),
+                activity_level: ACTIVITY_LEVELS[idx % ACTIVITY_LEVELS.length],
+              },
+            });
+            return tx.cat.update({
+              where: { id: created.id },
+              data: encryptCatFields(
+                {
+                  allergies: ALLERGIES[idx % ALLERGIES.length] ?? undefined,
+                  health_notes:
+                    HEALTH_NOTES[idx % HEALTH_NOTES.length] ?? undefined,
+                },
+                created.id,
+              ),
+            });
           }),
       );
       catIds.push(cat.id);
@@ -954,7 +964,7 @@ async function main(): Promise<void> {
     console.log(`  ${key}: ${value}`);
   }
   if (DRY_RUN) {
-    console.log('\n(dry run — nothing was written)');
+    console.log('\n(dry run - nothing was written)');
   }
 }
 
