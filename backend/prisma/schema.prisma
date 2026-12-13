@@ -93,6 +93,7 @@ model Food {
   score_breakdown  Json?
   ingredients_hash String?
   kcal_per_100g    Decimal?
+  analysis_signature String?
   added_by_user_id Int?
   created_at       DateTime @default(now())
 
