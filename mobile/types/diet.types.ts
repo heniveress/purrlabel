@@ -14,6 +14,7 @@ export interface DietVariant {
     score: number | null;
     kcal_per_100g: string | null;
     brand: { id: number; name: string };
+    signatureValid: boolean;
   };
 }
 
