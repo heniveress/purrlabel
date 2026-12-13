@@ -206,23 +206,32 @@ was enough to see them.
 **After (M2):** both fields are encrypted with AES-256-GCM
 (`backend/src/lib/crypto.ts`) using a 32 byte key from `ENCRYPTION_KEY` in
 `backend/.env`, separate from the pepper. Every encryption uses a new random
-12 byte nonce, and the stored value is `v1:` + base64(nonce | ciphertext |
-tag). The backend encrypts before every write and decrypts before every
-response and before the AI scan prompt (`backend/src/lib/cat-crypto.ts`), so
-the app still works with plaintext. A value that fails to decrypt is not
-returned: the backend logs `cat_field_decrypt_failed` with the cat id and
-field name and answers with a generic 500. Cleared fields are stored as
-`null`, because GCM does not hide plaintext length. Existing rows are
-encrypted once with `backend/scripts/encrypt-existing-cats.ts` (dry run,
-idempotent, single transaction).
+12 byte nonce, and the stored value is `v2:` + base64(nonce | ciphertext |
+tag). Every value is encrypted with the AAD `cat:<id>:<field>`, so a value
+copied to another cat or to the other field no longer decrypts. The runtime
+rejects old `v1:` values (stored without AAD) on purpose, as downgrade
+protection. New cats are inserted first and then get their encrypted fields
+with the new id, inside one transaction. The backend encrypts before every
+write and decrypts before every response and before the AI scan prompt
+(`backend/src/lib/cat-crypto.ts`), so the app still works with plaintext. A
+value that fails to decrypt is not returned: the backend logs
+`cat_field_decrypt_failed` with the cat id and field name and answers with a
+generic 500. Cleared fields are stored as `null`, because GCM does not hide
+plaintext length. Existing rows are migrated once to `v2` with
+`backend/scripts/encrypt-existing-cats.ts` (dry run, idempotent, single
+transaction, counts for v1 to v2, plaintext to v2, emptied to null and
+already v2). Stop the backend while it runs, because `v1:` rows fail until
+they are migrated.
 
 Manual steps, no demo script: look at the table in Prisma Studio or psql,
-compare with the app, and run the tamper demo described in the B1 README.
+compare with the app, and run the tamper demo and the swap tamper demo
+described in the B1 README.
 
 What M2 does not stop: an attacker with `ENCRYPTION_KEY` or the running
-backend, a logged-in user reading their own cats, swapping ciphertexts
-between rows (no AAD), the other plaintext cat columns, the plaintext sent to
-the AI provider, and the approximate length of non-empty values.
+backend, a logged-in user reading their own cats, rolling a field back to an
+older value of the same cat and field (for example from an old dump),
+setting a field to `null`, the other plaintext cat columns, the plaintext
+sent to the AI provider, and the approximate length of non-empty values.
 
 ## C1 - AI analysis tampering (`C1-score-tampering/README.md`)
 
