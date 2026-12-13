@@ -3,9 +3,8 @@
 Recorded, narrated demonstrations of the backend's security posture, for the
 university course presentation. A1 and A2 show both the "before" (M0) state
 and the "after" state with module M1 implemented, B1 shows both states with
-module M2 implemented. C1 still only shows the "before" state, because its
-module is not implemented yet. Every
-script here only ever touches the local `purrlabel_security` database and its
+module M2 implemented, and C1 shows both states with module M3 implemented.
+Every script here only ever touches the local `purrlabel_security` database and its
 own locally running API, nothing external, nothing destructive.
 
 Each demo's folder also states which later module (M2, ...) is meant to close
@@ -34,6 +33,10 @@ the gap that remains.
   hash and verify passwords, and `crack-with-pepper.js` reads it from there.
 - `ENCRYPTION_KEY` set in `backend/.env` (64 hex characters, different from
   `PEPPER`). The backend refuses to start without it, and B1 depends on it.
+- `SIGNING_PRIVATE_KEY` set in `backend/.env` (base64 PKCS8 Ed25519 key,
+  generated from `backend/` with
+  `npx ts-node --project scripts/tsconfig.json scripts/generate-signing-key.ts`).
+  The backend refuses to start without it, and C1 depends on it.
 - The wordlist `A1-password-exposure/10-million-password-list-top-10000.txt`
   in place. It is kept local only and is git-ignored, so it is never
   committed. The same goes for `users_dump.csv` and
@@ -233,12 +236,58 @@ older value of the same cat and field (for example from an old dump),
 setting a field to `null`, the other plaintext cat columns, the plaintext
 sent to the AI provider, and the approximate length of non-empty values.
 
-## C1 - AI analysis tampering (`C1-score-tampering/README.md`)
+## C1 - AI analysis tampering ([`C1-score-tampering/README.md`](C1-score-tampering/README.md))
 
-Manual-steps write-up only (edit a demo `Food.score` directly in the
-database or via `PUT /api/foods/:id`). Shows the current absence of any
-integrity check on the AI-generated analysis stored on `Food`, the
-baseline a later signing/HMAC module is meant to close.
+Shows what happens when the AI analysis stored on `Food` is changed after
+the fact.
+
+**Before (M0):** nothing protected `Food.score`, `Food.score_breakdown` or
+the `FoodIngredient` ratings. A direct DB edit was served back with no
+warning, and two endpoints (`POST /api/foods` and
+`POST /api/scan/food/:foodId/analyze`) even stored an analysis sent by the
+client.
+
+**After (M3):** the analysis is signed with Ed25519
+(`backend/src/lib/signing.ts`) using `SIGNING_PRIVATE_KEY`, separate from
+the other secrets. The signed payload is `foodId`, `score`,
+`score_breakdown` and the ingredients (name, position, percentage, rating,
+note), built in `backend/src/lib/food-signing.ts`. `kcal_per_100g` is not
+signed, because it comes from the label, not the AI. The message is
+canonical JSON with the domain prefix `purrlabel:food-analysis:v1`, and
+`foodId` binds it to its row. The signature is stored in
+`Food.analysis_signature`, written in the same transaction as the
+analysis and computed from the row as re-read from the database. Only
+server-side AI output is signed: the two endpoints above no longer accept
+an analysis from the client. A write signs only if it rewrote the whole
+analysis or the stored signature verified first, otherwise a tampered
+field could be re-signed (signature laundering). A rescan or analyze
+checks the stored signature inside the transaction before writing. If it
+is invalid, all ingredient rows are deleted and the whole analysis,
+including the score, is replaced from the fresh AI result before signing.
+`resignFood` takes `{ rewroteAll, verifiedBefore }` and, with neither,
+writes nothing and logs `food_signature_resign_refused`. Every endpoint that returns foods from the
+database verifies the signature and adds `signatureValid`. A failed check
+does not hide the food: it is flagged, the backend logs
+`food_signature_invalid` with the food id, and the app shows "Analysis
+integrity check failed". Existing rows are signed once with
+`backend/scripts/sign-existing-foods.ts` (dry run, single transaction,
+idempotent, aborts on an invalid existing signature).
+
+Manual steps in pgAdmin and the app, no demo script, described in the C1
+README: Scene 1 (detection: a changed score is flagged), Scene 2 (no
+laundering: a tampered score with deleted ingredients is replaced by
+analyze instead of re-signed) and the copy-signature demo. Scene 2 needs
+a product scanned in the app, because seeded foods have no OCR text to
+re-analyze. The scan controller tests were checked with a mutation check:
+with the pre-check forced to pass, the three tampering tests fail.
+
+What M3 does not stop: an attacker with `SIGNING_PRIVATE_KEY` or the
+running backend, rolling back to an older analysis with its older
+signature, nulling a signature before the backfill runs again, the
+unsigned fields (name, brand, kcal, prices, tags), a wrong or manipulated
+AI answer, the flagged data still being shown and sorted by its changed
+score, and tampering evidence beyond the log line once a rescan repairs
+the row.
 
 ## Out of scope for this course project
 
