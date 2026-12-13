@@ -2,6 +2,11 @@ import 'dotenv/config';
 import { NextFunction, Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { UpsertDietPlanBody } from '../types/diet.types';
+import {
+  attachSummarySignatureStatus,
+  FOOD_SIGNATURE_SELECT,
+  SignableFood,
+} from '../lib/food-signing';
 
 const variantWithFood = {
   select: {
@@ -11,16 +16,34 @@ const variantWithFood = {
     image_url: true,
     food: {
       select: {
-        id: true,
+        ...FOOD_SIGNATURE_SELECT,
         name: true,
         type: true,
-        score: true,
         kcal_per_100g: true,
         brand: { select: { id: true, name: true } },
       },
     },
   },
 } as const;
+
+function flagVariantFood<V extends { food: SignableFood }>(variant: V | null) {
+  return variant
+    ? { ...variant, food: attachSummarySignatureStatus(variant.food) }
+    : null;
+}
+
+function flagPlanFoods<
+  P extends {
+    wet_variant: { food: SignableFood } | null;
+    dry_variant: { food: SignableFood } | null;
+  },
+>(plan: P) {
+  return {
+    ...plan,
+    wet_variant: flagVariantFood(plan.wet_variant),
+    dry_variant: flagVariantFood(plan.dry_variant),
+  };
+}
 
 export const getDietPlan = async (
   req: Request,
@@ -64,7 +87,7 @@ export const getDietPlan = async (
       return;
     }
 
-    res.json(plan);
+    res.json(flagPlanFoods(plan));
   } catch (err) {
     next(err);
   }
@@ -131,7 +154,7 @@ export const upsertDietPlan = async (
       },
     });
 
-    res.json(plan);
+    res.json(flagPlanFoods(plan));
   } catch (err) {
     next(err);
   }

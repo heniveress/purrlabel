@@ -2,7 +2,12 @@ import 'dotenv/config';
 import { NextFunction, Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { CreateFoodBody } from '../types/food.types';
-import { Prisma } from '../generated/prisma/client';
+import {
+  attachSignatureStatus,
+  attachSummarySignatureStatus,
+  FOOD_SIGNATURE_SELECT,
+  resignFood,
+} from '../lib/food-signing';
 
 export const createFood = async (
   req: Request,
@@ -34,16 +39,16 @@ export const createFood = async (
         create: { name: body.brandName },
       });
 
+      const nameBrand = { name: body.foodName, brand_id: brand.id };
+      const existingFood = await tx.food.findUnique({
+        where: { name_brand_id: nameBrand },
+        select: { id: true },
+      });
+
+      // Analysis fields are never taken from the client, only from the AI scan.
       const food = await tx.food.upsert({
-        where: {
-          name_brand_id: {
-            name: body.foodName,
-            brand_id: brand.id,
-          },
-        },
+        where: { name_brand_id: nameBrand },
         update: {
-          score: body.score ?? undefined,
-          score_breakdown: body.scoreBreakdown ?? undefined,
           kcal_per_100g: body.kcalPer100g ?? undefined,
           ingredients_raw: body.ingredientsRaw,
         },
@@ -52,12 +57,17 @@ export const createFood = async (
           brand_id: brand.id,
           type: body.foodType,
           ingredients_raw: body.ingredientsRaw ?? null,
-          score: body.score ?? null,
-          score_breakdown: body.scoreBreakdown ?? Prisma.JsonNull,
           kcal_per_100g: body.kcalPer100g ?? null,
           added_by_user_id: userId,
         },
       });
+
+      if (!existingFood) {
+        await resignFood(tx, food.id, {
+          rewroteAll: true,
+          verifiedBefore: false,
+        });
+      }
 
       const variant = await tx.foodVariant.upsert({
         where: {
@@ -77,39 +87,6 @@ export const createFood = async (
           image_url: body.imageUrl ?? null,
         },
       });
-
-      if (body.ingredients && body.ingredients.length > 0) {
-        for (const ing of body.ingredients) {
-          const ingredient = await tx.ingredient.upsert({
-            where: { name: ing.name },
-            update: {},
-            create: { name: ing.name },
-          });
-
-          await tx.foodIngredient.upsert({
-            where: {
-              food_id_ingredient_id: {
-                food_id: food.id,
-                ingredient_id: ingredient.id,
-              },
-            },
-            update: {
-              position: ing.position,
-              percentage: ing.percentage ?? null,
-              evaluation: ing.evaluation ?? null,
-              evaluation_note: ing.evaluationNote ?? null,
-            },
-            create: {
-              food_id: food.id,
-              ingredient_id: ingredient.id,
-              position: ing.position,
-              percentage: ing.percentage ?? null,
-              evaluation: ing.evaluation ?? null,
-              evaluation_note: ing.evaluationNote ?? null,
-            },
-          });
-        }
-      }
 
       if (body.tags && body.tags.length > 0) {
         for (const tagName of body.tags) {
@@ -183,10 +160,9 @@ export const getFoods = async (
           : {}),
       },
       select: {
-        id: true,
+        ...FOOD_SIGNATURE_SELECT,
         name: true,
         type: true,
-        score: true,
         kcal_per_100g: true,
         created_at: true,
         brand: {
@@ -207,7 +183,8 @@ export const getFoods = async (
       ],
     });
 
-    const foodsWithTier = foods.map((food) => {
+    const foodsWithTier = foods.map((row) => {
+      const food = attachSummarySignatureStatus(row);
       const cheapestVariant = [...food.variants].sort(
         (a, b) => Number(a.price) / a.size_g - Number(b.price) / b.size_g,
       )[0];
@@ -254,6 +231,7 @@ export const getFoodById = async (
         type: true,
         score: true,
         score_breakdown: true,
+        analysis_signature: true,
         kcal_per_100g: true,
         ingredients_raw: true,
         created_at: true,
@@ -299,7 +277,7 @@ export const getFoodById = async (
             : 'expensive';
 
     res.json({
-      ...food,
+      ...attachSignatureStatus(food),
       leiPer100g: leiPer100g ? Number(leiPer100g.toFixed(2)) : null,
       tier,
     });

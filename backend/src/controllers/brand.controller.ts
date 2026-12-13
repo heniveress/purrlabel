@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { NextFunction, Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { CreateFoodManualBody } from '../types/food.types';
+import { resignFood } from '../lib/food-signing';
 
 export const getBrands = async (
   req: Request,
@@ -60,16 +61,31 @@ export const createFoodManual = async (
       create: { name: body.brandName },
     });
 
-    const food = await prisma.food.upsert({
-      where: { name_brand_id: { name: body.foodName, brand_id: brand.id } },
-      update: { kcal_per_100g: kcalPer100g ?? undefined },
-      create: {
-        name: body.foodName,
-        brand_id: brand.id,
-        type: body.foodType,
-        kcal_per_100g: kcalPer100g,
-        added_by_user_id: userId,
-      },
+    const food = await prisma.$transaction(async (tx) => {
+      const nameBrand = { name: body.foodName, brand_id: brand.id };
+      const existingFood = await tx.food.findUnique({
+        where: { name_brand_id: nameBrand },
+        select: { id: true },
+      });
+      const upserted = await tx.food.upsert({
+        where: { name_brand_id: nameBrand },
+        update: { kcal_per_100g: kcalPer100g ?? undefined },
+        create: {
+          name: body.foodName,
+          brand_id: brand.id,
+          type: body.foodType,
+          kcal_per_100g: kcalPer100g,
+          added_by_user_id: userId,
+        },
+      });
+      // Signs the empty analysis, so a score injected later is detected.
+      if (!existingFood) {
+        await resignFood(tx, upserted.id, {
+          rewroteAll: true,
+          verifiedBefore: false,
+        });
+      }
+      return upserted;
     });
 
     const variant = await prisma.foodVariant.upsert({
