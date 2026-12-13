@@ -152,3 +152,4 @@ security-demo/A1-password-exposure/10-million-password-list-top-10000.txt
 security-demo/C1-score-tampering/README.md
 
 .venv
+*.dump
