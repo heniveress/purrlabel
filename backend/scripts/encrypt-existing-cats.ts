@@ -1,14 +1,18 @@
 import 'dotenv/config';
 
 import prisma from '../src/lib/prisma';
-import { decrypt, encrypt, getEncryptionKey } from '../src/lib/crypto';
+import {
+  decrypt,
+  decryptLegacyV1,
+  encrypt,
+  getEncryptionKey,
+} from '../src/lib/crypto';
+import { CAT_FIELDS, CatField, catFieldAad } from '../src/lib/cat-crypto';
 import { assertSecurityDatabase, getDatabaseName } from './lib/db-guard';
 
 const REQUIRED_DATABASE = 'purrlabel_security';
-const VERSION_PREFIX = 'v1:';
-const FIELDS = ['allergies', 'health_notes'] as const;
-
-type Field = (typeof FIELDS)[number];
+const LEGACY_PREFIX = 'v1:';
+const CURRENT_PREFIX = 'v2:';
 
 export type CatRow = {
   id: number;
@@ -18,19 +22,19 @@ export type CatRow = {
 
 export type CatUpdate = {
   id: number;
-  encrypt: Field[];
-  nullify: Field[];
+  data: Partial<Record<CatField, string | null>>;
 };
 
 export type CatPlan = {
   updates: CatUpdate[];
-  fieldsToEncrypt: number;
-  plaintextEmptyToNull: number;
-  encryptedEmptyToNull: number;
+  v1ToV2: number;
+  plaintextToV2: number;
+  emptiedToNull: number;
+  alreadyV2: number;
 };
 
 export class ExistingValueDecryptError extends Error {
-  constructor(catId: number, field: Field) {
+  constructor(catId: number, field: CatField) {
     super(`Cannot decrypt existing value for cat ${catId} field ${field}`);
     this.name = 'ExistingValueDecryptError';
   }
@@ -38,58 +42,67 @@ export class ExistingValueDecryptError extends Error {
 
 const isBlank = (value: string) => value.trim() === '';
 
-export function planCatEncryption(
-  rows: CatRow[],
-  decryptFn: (payload: string) => string,
-): CatPlan {
-  const plan: CatPlan = {
-    updates: [],
-    fieldsToEncrypt: 0,
-    plaintextEmptyToNull: 0,
-    encryptedEmptyToNull: 0,
-  };
-
-  for (const row of rows) {
-    const update: CatUpdate = { id: row.id, encrypt: [], nullify: [] };
-    for (const field of FIELDS) {
-      const value = row[field];
-      if (typeof value !== 'string') continue;
-
-      if (!value.startsWith(VERSION_PREFIX)) {
-        if (isBlank(value)) {
-          update.nullify.push(field);
-          plan.plaintextEmptyToNull++;
-        } else {
-          update.encrypt.push(field);
-          plan.fieldsToEncrypt++;
-        }
-        continue;
-      }
-
-      let plaintext: string;
-      try {
-        plaintext = decryptFn(value);
-      } catch {
-        throw new ExistingValueDecryptError(row.id, field);
-      }
-      if (isBlank(plaintext)) {
-        update.nullify.push(field);
-        plan.encryptedEmptyToNull++;
-      }
-    }
-    if (update.encrypt.length > 0 || update.nullify.length > 0) {
-      plan.updates.push(update);
-    }
-  }
-  return plan;
-}
-
-function encryptVerified(plaintext: string, catId: number, field: Field) {
-  const ciphertext = encrypt(plaintext);
-  if (decrypt(ciphertext) !== plaintext) {
+function encryptVerified(plaintext: string, catId: number, field: CatField) {
+  const aad = catFieldAad(catId, field);
+  const ciphertext = encrypt(plaintext, aad);
+  if (decrypt(ciphertext, aad) !== plaintext) {
     throw new Error(`Round trip check failed for cat ${catId} field ${field}`);
   }
   return ciphertext;
+}
+
+function openExisting(fn: () => string, catId: number, field: CatField) {
+  try {
+    return fn();
+  } catch {
+    throw new ExistingValueDecryptError(catId, field);
+  }
+}
+
+export function planCatMigration(rows: CatRow[]): CatPlan {
+  const plan: CatPlan = {
+    updates: [],
+    v1ToV2: 0,
+    plaintextToV2: 0,
+    emptiedToNull: 0,
+    alreadyV2: 0,
+  };
+
+  for (const row of rows) {
+    const data: CatUpdate['data'] = {};
+    for (const field of CAT_FIELDS) {
+      const value = row[field];
+      if (typeof value !== 'string') continue;
+
+      if (value.startsWith(CURRENT_PREFIX)) {
+        openExisting(
+          () => decrypt(value, catFieldAad(row.id, field)),
+          row.id,
+          field,
+        );
+        plan.alreadyV2++;
+        continue;
+      }
+
+      const isLegacy = value.startsWith(LEGACY_PREFIX);
+      const plaintext = isLegacy
+        ? openExisting(() => decryptLegacyV1(value), row.id, field)
+        : value;
+
+      if (isBlank(plaintext)) {
+        data[field] = null;
+        plan.emptiedToNull++;
+      } else {
+        data[field] = encryptVerified(plaintext, row.id, field);
+        if (isLegacy) plan.v1ToV2++;
+        else plan.plaintextToV2++;
+      }
+    }
+    if (Object.keys(data).length > 0) {
+      plan.updates.push({ id: row.id, data });
+    }
+  }
+  return plan;
 }
 
 async function main(): Promise<void> {
@@ -109,34 +122,26 @@ async function main(): Promise<void> {
     select: { id: true, allergies: true, health_notes: true },
     orderBy: { id: 'asc' },
   });
-  const plan = planCatEncryption(rows, decrypt);
+  const plan = planCatMigration(rows);
 
   console.log(`Database: ${dbName}${dryRun ? ' (dry run)' : ''}`);
   console.log(`Cats scanned: ${rows.length}`);
   console.log(`Rows to change: ${plan.updates.length}`);
-  console.log(`Fields to encrypt: ${plan.fieldsToEncrypt}`);
-  console.log(`Plaintext empty fields to null: ${plan.plaintextEmptyToNull}`);
-  console.log(`Encrypted empty fields to null: ${plan.encryptedEmptyToNull}`);
+  console.log(`v1 to v2: ${plan.v1ToV2}`);
+  console.log(`Plaintext to v2: ${plan.plaintextToV2}`);
+  console.log(`Emptied to null: ${plan.emptiedToNull}`);
+  console.log(`Already v2: ${plan.alreadyV2}`);
 
   if (dryRun || plan.updates.length === 0) {
     console.log(dryRun ? 'Dry run, nothing written.' : 'Nothing to do.');
     return;
   }
 
-  const byId = new Map(rows.map((row) => [row.id, row]));
-  const operations = plan.updates.map((update) => {
-    const row = byId.get(update.id) as CatRow;
-    const data: Partial<Record<Field, string | null>> = {};
-    for (const field of update.encrypt) {
-      data[field] = encryptVerified(row[field] as string, update.id, field);
-    }
-    for (const field of update.nullify) {
-      data[field] = null;
-    }
-    return prisma.cat.update({ where: { id: update.id }, data });
-  });
-
-  await prisma.$transaction(operations);
+  await prisma.$transaction(
+    plan.updates.map((update) =>
+      prisma.cat.update({ where: { id: update.id }, data: update.data }),
+    ),
+  );
 
   console.log(`Done. Changed ${plan.updates.length} rows in one transaction.`);
 }
