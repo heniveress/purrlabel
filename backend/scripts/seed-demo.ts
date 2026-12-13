@@ -8,6 +8,7 @@ import { generateRefreshToken, hashToken } from '../src/lib/tokens';
 
 import prisma from '../src/lib/prisma';
 import { encryptCatFields } from '../src/lib/cat-crypto';
+import { resignFood } from '../src/lib/food-signing';
 import {
   ActivityLevel,
   FoodType,
@@ -707,6 +708,9 @@ async function seedCatalog(
     const brandId = brandIds.get(food.brand)!;
     const ownerId = userIds[BRANDS.indexOf(food.brand)];
 
+    // A new food, its ingredients and its signature are written together.
+    // Existing foods are left alone, so a re-run never re-signs tampered data.
+    const foodsBefore = counters.foods;
     const foodRow = await findOrCreate(
       'foods',
       () =>
@@ -714,28 +718,46 @@ async function seedCatalog(
           where: { name_brand_id: { name: food.name, brand_id: brandId } },
         }),
       () =>
-        prisma.food.create({
-          data: {
-            name: food.name,
-            brand_id: brandId,
-            type: food.type,
-            score: food.score,
-            kcal_per_100g: food.kcalPer100g,
-            added_by_user_id: ownerId > 0 ? ownerId : null,
-            score_breakdown: {
-              summary: `Demo analysis for ${food.name}.`,
-              longTermWarning:
-                food.score < 5
-                  ? 'Not recommended as a long-term staple diet.'
-                  : null,
-              feedingGuideline: null,
-              allergyWarning: null,
-              priceValueLabel: 'Average value',
-              ingredientSplittingDetected: false,
+        prisma.$transaction(async (tx) => {
+          const created = await tx.food.create({
+            data: {
+              name: food.name,
+              brand_id: brandId,
+              type: food.type,
+              score: food.score,
+              kcal_per_100g: food.kcalPer100g,
+              added_by_user_id: ownerId > 0 ? ownerId : null,
+              score_breakdown: {
+                summary: `Demo analysis for ${food.name}.`,
+                longTermWarning:
+                  food.score < 5
+                    ? 'Not recommended as a long-term staple diet.'
+                    : null,
+                feedingGuideline: null,
+                allergyWarning: null,
+                priceValueLabel: 'Average value',
+                ingredientSplittingDetected: false,
+              },
+              ingredients: {
+                create: food.ingredients.map((ingredientName, i) => ({
+                  ingredient_id: ingredientIds.get(ingredientName)!,
+                  position: i,
+                  evaluation: INGREDIENT_INFO[ingredientName].evaluation,
+                  evaluation_note: INGREDIENT_INFO[ingredientName].note,
+                })),
+              },
             },
-          },
+          });
+          await resignFood(tx, created.id, {
+            rewroteAll: true,
+            verifiedBefore: false,
+          });
+          return created;
         }),
     );
+    if (counters.foods > foodsBefore) {
+      counters.foodIngredients += food.ingredients.length;
+    }
 
     const variantRow = await findOrCreate(
       'variants',
@@ -754,34 +776,6 @@ async function seedCatalog(
           data: { food_id: foodRow.id, size_g: food.sizeG, price: food.price },
         }),
     );
-
-    for (let i = 0; i < food.ingredients.length; i++) {
-      const ingredientName = food.ingredients[i];
-      const ingredientId = ingredientIds.get(ingredientName)!;
-      const info = INGREDIENT_INFO[ingredientName];
-      await createIfAbsent(
-        'foodIngredients',
-        () =>
-          prisma.foodIngredient.findUnique({
-            where: {
-              food_id_ingredient_id: {
-                food_id: foodRow.id,
-                ingredient_id: ingredientId,
-              },
-            },
-          }),
-        () =>
-          prisma.foodIngredient.create({
-            data: {
-              food_id: foodRow.id,
-              ingredient_id: ingredientId,
-              position: i,
-              evaluation: info.evaluation,
-              evaluation_note: info.note,
-            },
-          }),
-      );
-    }
 
     for (const tagName of food.tags) {
       const tagId = tagIds.get(tagName)!;
