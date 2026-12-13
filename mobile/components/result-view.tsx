@@ -133,7 +133,7 @@ export default function ResultView({
                       color: Colors.onSecondaryContainer,
                     }}
                   >
-                    🌿 {data.priceValueLabel}
+                    {data.priceValueLabel}
                   </Text>
                 </View>
               )}

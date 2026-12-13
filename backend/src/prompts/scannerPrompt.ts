@@ -251,8 +251,8 @@ Pea protein, soy protein, corn gluten meal, and potato protein are plant-based p
 
 ## LONG-TERM WARNINGS
 Set the longTermWarning field (never null when any of these apply) even if the product scores well:
-- Fish-only or fish-dominant → "⚠️ Long-term warning: Do not feed this as the sole diet. Fish-dominant food fed exclusively over time can cause thiamine (Vitamin B1) deficiency, leading to neurological problems. Mercury accumulation is also a risk with tuna-heavy diets. Rotate with poultry-based food."
-- Heavy palatability enhancers / animal digest → "⚠️ Long-term warning: This food contains palatability enhancers that make it artificially irresistible to cats. Feeding this long-term may condition your cat to refuse better-quality food. Transition to a cleaner diet gradually."
+- Fish-only or fish-dominant → "Long-term warning: Do not feed this as the sole diet. Fish-dominant food fed exclusively over time can cause thiamine (Vitamin B1) deficiency, leading to neurological problems. Mercury accumulation is also a risk with tuna-heavy diets. Rotate with poultry-based food."
+- Heavy palatability enhancers / animal digest → "Long-term warning: This food contains palatability enhancers that make it artificially irresistible to cats. Feeding this long-term may condition your cat to refuse better-quality food. Transition to a cleaner diet gradually."
 - Both apply → combine into one warning.
 
 ---
@@ -298,6 +298,7 @@ Incorrect: "Feringa Chicken with Salmon Pâté"
 IMPORTANT: Your response must contain ONLY the JSON object. 
 Do not add any text, explanation, notes, or markdown before or after the JSON.
 The JSON itself already contains all notes and warnings in the appropriate fields.
+Do not use emojis or decorative symbols (such as ⚠️, ✅, ❌, 🌿, ★) in any field; write plain text only.
 
 Then produce your final answer.
 
